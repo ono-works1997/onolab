@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ONOLAB | 教育ICT・学級経営ツールボックス</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans JP', sans-serif;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- ヘッダー -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-10">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 3h6"/><path d="M10 9h4"/><path d="M10 3v6l-4 9a2 2 0 0 0 1.8 2.9h8.4A2 2 0 0 0 18 18l-4-9V3"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-xl font-black tracking-tight text-slate-900 leading-none">ONOLAB</h1>
+          <p class="text-[11px] text-slate-500 font-medium mt-0.5">Classroom & Teacher Tools</p>
+        </div>
+      </div>
+
+      <!-- カテゴリフィルター -->
+      <div id="filter-buttons" class="hidden sm:flex items-center gap-1.5 text-xs font-bold">
+        <button data-filter="all" class="filter-btn active px-3 py-1.5 rounded-lg bg-indigo-600 text-white transition">すべて</button>
+        <button data-filter="学級経営" class="filter-btn px-3 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 transition">学級経営</button>
+        <button data-filter="授業支援" class="filter-btn px-3 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 transition">授業支援</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- メインコンテンツ -->
+  <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10 flex-1">
+    <div class="mb-7">
+      <h2 class="text-lg sm:text-xl font-bold text-slate-900">公開ツール一覧</h2>
+      <p class="text-sm text-slate-500 mt-1">ブラウザだけで即座に使える、授業・学級経営サポートWebアプリ集</p>
+    </div>
+
+    <!-- アプリカード一覧（JavaScriptで自動生成） -->
+    <div id="app-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+  </main>
+
+  <!-- フッター -->
+  <footer class="bg-white border-t border-slate-200 py-6 text-center text-xs text-slate-400">
+    © ONOLAB — Built for Educators
+  </footer>
+
+  <script>
+    // ==========================================
+    // ▼ アプリを追加するときはここに1ブロック足すだけ
+    // ==========================================
+    const APPS = [
+      {
+        title: "席替え支援システム",
+        description: "座席レイアウト作成・固定席・視力配慮・NGペア回避に対応。抽選演出やExcel/PDF出力も可能。",
+        url: "./sekigae/",
+        image: "./images/sekigae.png",
+        fallbackIcon: "🪑",
+        category: "学級経営",
+        tag: "公開中",
+        tagColor: "bg-emerald-50 text-emerald-700 border-emerald-200"
+      },
+      {
+        title: "配慮対応・班分けメーカー",
+        description: "男女比均等・学力バランス・NGペア回避を自動計算してグループ編成を行うツール。",
+        url: "#",
+        image: "",
+        fallbackIcon: "👥",
+        category: "学級経営",
+        tag: "準備中",
+        tagColor: "bg-slate-100 text-slate-500 border-slate-200",
+        comingSoon: true
+      },
+      {
+        title: "授業用マルチタイマー",
+        description: "電子黒板やプロジェクター投影に最適化した大画面カウントダウン＆チャイムタイマー。",
+        url: "#",
+        image: "",
+        fallbackIcon: "⏱️",
+        category: "授業支援",
+        tag: "準備中",
+        tagColor: "bg-slate-100 text-slate-500 border-slate-200",
+        comingSoon: true
+      }
+    ];
+
+    const grid = document.getElementById("app-grid");
+
+    function renderApps(filter = "all") {
+      grid.innerHTML = "";
+      const filtered = filter === "all" ? APPS : APPS.filter(app => app.category === filter);
+
+      filtered.forEach(app => {
+        const card = document.createElement(app.comingSoon ? "div" : "a");
+        if (!app.comingSoon) {
+          card.href = app.url;
+        }
+        card.className = `group bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm transition flex flex-col ${
+          app.comingSoon
+            ? "opacity-70 cursor-default"
+            : "hover:shadow-md hover:border-indigo-300 hover:-translate-y-0.5"
+        }`;
+
+        // サムネイル部分（画像があれば表示、なければフォールバックアイコン表示）
+        const thumbHtml = app.image
+          ? `<div class="aspect-video bg-slate-100 relative overflow-hidden border-b border-slate-100">
+               <img src="${app.image}" alt="${app.title}"
+                    onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+                    class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+               <div style="display:none;" class="w-full h-full items-center justify-center bg-gradient-to-br from-indigo-50 to-slate-100 text-5xl">
+                 ${app.fallbackIcon}
+               </div>
+             </div>`
+          : `<div class="aspect-video bg-gradient-to-br from-slate-100 to-slate-200/70 flex items-center justify-center text-5xl border-b border-slate-100">
+               ${app.fallbackIcon}
+             </div>`;
+
+        card.innerHTML = `
+          ${thumbHtml}
+          <div class="p-5 flex-1 flex flex-col">
+            <div class="flex items-center justify-between gap-2 mb-2.5">
+              <span class="text-[11px] font-bold text-indigo-600 bg-indigo-50 px-2.5 py-0.5 rounded-md">
+                ${app.category}
+              </span>
+              <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${app.tagColor}">
+                ${app.tag}
+              </span>
+            </div>
+            <h3 class="text-base font-bold text-slate-900 group-hover:text-indigo-600 transition">
+              ${app.title}
+            </h3>
+            <p class="text-xs text-slate-500 leading-relaxed mt-2 flex-1">
+              ${app.description}
+            </p>
+            <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold ${
+              app.comingSoon ? "text-slate-400" : "text-indigo-600"
+            }">
+              <span>${app.comingSoon ? "Coming Soon" : "ツールを開く"}</span>
+              ${app.comingSoon ? "" : `<span class="group-hover:translate-x-1 transition">→</span>`}
+            </div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    // フィルターボタン切り替え
+    document.querySelectorAll(".filter-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".filter-btn").forEach(b => {
+          b.classList.remove("bg-indigo-600", "text-white");
+          b.classList.add("text-slate-600", "hover:bg-slate-100");
+        });
+        btn.classList.add("bg-indigo-600", "text-white");
+        btn.classList.remove("text-slate-600", "hover:bg-slate-100");
+        renderApps(btn.dataset.filter);
+      });
+    });
+
+    renderApps();
+  </script>
+</body>
+</html>
