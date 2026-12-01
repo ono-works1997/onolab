@@ -16,10 +16,10 @@
       -webkit-user-select: none;
     }
     .cell {
-      transition: background-color 0.1s ease, transform 0.05s ease;
+      transition: background-color 0.08s ease, transform 0.05s ease;
     }
     .cell:active:not(.revealed) {
-      transform: scale(0.94);
+      transform: scale(0.93);
     }
   </style>
 </head>
@@ -88,7 +88,7 @@
 
     <!-- 盤面コンテナ -->
     <div class="w-full overflow-x-auto flex justify-center pb-4">
-      <div id="board" class="inline-grid bg-slate-300 p-1.5 rounded-2xl border border-slate-300 shadow-inner gap-1"></div>
+      <div id="board" class="inline-grid bg-slate-400 p-2 rounded-2xl border border-slate-400 shadow-inner gap-1"></div>
     </div>
 
     <!-- 操作ガイド -->
@@ -171,7 +171,6 @@
       while (placed < mines) {
         const r = Math.floor(Math.random() * rows);
         const c = Math.floor(Math.random() * cols);
-        // 初手クリックとその周囲1マスには地雷を置かない（初手安全保証）
         if (Math.abs(r - safeR) <= 1 && Math.abs(c - safeC) <= 1) continue;
         if (!grid[r][c].isMine) {
           grid[r][c].isMine = true;
@@ -179,7 +178,6 @@
         }
       }
 
-      // 周囲の地雷数を計算
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
           if (grid[r][c].isMine) continue;
@@ -232,28 +230,31 @@
           btn.type = "button";
           btn.dataset.r = r;
           btn.dataset.c = c;
-          btn.className = `cell ${cellSize} rounded-lg font-black flex items-center justify-center focus:outline-none`;
+          btn.className = `cell ${cellSize} rounded-md font-black flex items-center justify-center focus:outline-none`;
 
           if (cell.isRevealed) {
             btn.classList.add("revealed");
             if (cell.isMine) {
-              btn.classList.add("bg-rose-500", "text-white");
+              btn.classList.add("bg-rose-500", "text-white", "border", "border-rose-600");
               btn.textContent = "💣";
             } else {
-              btn.classList.add("bg-slate-100");
+              // 開いたマス：白く凹んだフラットな見た目
+              btn.classList.add("bg-slate-50", "border", "border-slate-300/80");
               if (cell.neighborMines > 0) {
                 btn.textContent = cell.neighborMines;
                 btn.classList.add(NUM_COLORS[cell.neighborMines]);
               }
             }
           } else {
-            btn.classList.add("bg-white", "hover:bg-indigo-50", "shadow-sm");
+            // 未開封マス：濃いめのブルーグレー＋下影で「押せるボタン」感を強調
             if (cell.isFlagged) {
+              btn.classList.add("bg-amber-100", "border-b-2", "border-amber-400", "shadow-sm");
               btn.textContent = "🚩";
+            } else {
+              btn.classList.add("bg-slate-600", "hover:bg-slate-500", "border-b-2", "border-slate-800", "shadow-sm");
             }
           }
 
-          // 左クリック / タップ
           btn.addEventListener("click", () => {
             if (flagMode) {
               toggleFlag(r, c);
@@ -262,13 +263,11 @@
             }
           });
 
-          // 右クリックで旗
           btn.addEventListener("contextmenu", (e) => {
             e.preventDefault();
             toggleFlag(r, c);
           });
 
-          // スマホ長押しで旗
           let pressTimer = null;
           btn.addEventListener("touchstart", () => {
             pressTimer = setTimeout(() => {
@@ -370,7 +369,6 @@
       renderBoard();
     }
 
-    // 難易度切り替え
     document.querySelectorAll(".diff-btn").forEach(btn => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".diff-btn").forEach(b => {
@@ -384,10 +382,8 @@
       });
     });
 
-    // リセットボタン
     document.getElementById("reset-btn").addEventListener("click", initGame);
 
-    // モード切り替え（開く / 旗）
     modeToggleBtn.addEventListener("click", () => {
       flagMode = !flagMode;
       if (flagMode) {
