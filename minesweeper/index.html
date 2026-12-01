@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>マインスイーパー | ONOLAB</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500;700;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans JP', sans-serif;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .cell {
+      transition: background-color 0.1s ease, transform 0.05s ease;
+    }
+    .cell:active:not(.revealed) {
+      transform: scale(0.94);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- ヘッダー -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-10">
+    <div class="max-w-4xl mx-auto px-4 h-14 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <span class="text-xl">💣</span>
+        <h1 class="text-base sm:text-lg font-black text-slate-900 tracking-tight">マインスイーパー</h1>
+      </div>
+      <a href="../" class="text-xs font-bold text-slate-500 hover:text-indigo-600 transition">
+        ← アプリ一覧へ戻る
+      </a>
+    </div>
+  </header>
+
+  <!-- メインエリア -->
+  <main class="max-w-4xl w-full mx-auto px-4 py-6 flex-1 flex flex-col items-center">
+
+    <!-- コントロールパネル -->
+    <div class="w-full max-w-xl bg-white rounded-2xl border border-slate-200 shadow-sm p-4 mb-5">
+      <!-- 難易度選択 -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3.5 mb-3.5 border-b border-slate-100">
+        <div class="flex gap-1.5" id="difficulty-buttons">
+          <button data-level="easy" class="diff-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white transition">
+            初級 (9×9)
+          </button>
+          <button data-level="medium" class="diff-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100 transition">
+            中級 (12×12)
+          </button>
+          <button data-level="hard" class="diff-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100 transition">
+            上級 (16×16)
+          </button>
+        </div>
+
+        <button id="reset-btn" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-white hover:bg-slate-700 active:scale-95 transition">
+          🔄 リセット
+        </button>
+      </div>
+
+      <!-- ステータス＆操作モード -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-4">
+          <div class="flex items-center gap-1.5 bg-slate-100 px-3 py-1.5 rounded-xl">
+            <span class="text-sm">🚩</span>
+            <span id="mine-count" class="text-sm font-black text-slate-800 tabular-nums">10</span>
+          </div>
+          <div class="flex items-center gap-1.5 bg-slate-100 px-3 py-1.5 rounded-xl">
+            <span class="text-sm">⏱️</span>
+            <span id="timer" class="text-sm font-black text-slate-800 tabular-nums">000</span>
+          </div>
+        </div>
+
+        <!-- スマホ用：タップ動作切替 -->
+        <button id="mode-toggle" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition">
+          <span id="mode-icon">⛏️</span>
+          <span id="mode-text">モード: 開く</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 結果メッセージバナー -->
+    <div id="status-banner" class="hidden w-full max-w-xl mb-4 px-4 py-3 rounded-xl text-center font-bold text-sm shadow-sm"></div>
+
+    <!-- 盤面コンテナ -->
+    <div class="w-full overflow-x-auto flex justify-center pb-4">
+      <div id="board" class="inline-grid bg-slate-300 p-1.5 rounded-2xl border border-slate-300 shadow-inner gap-1"></div>
+    </div>
+
+    <!-- 操作ガイド -->
+    <p class="text-[11px] text-slate-400 text-center mt-2">
+      PC: 左クリックで開く / 右クリックで旗 ｜ スマホ: 長押し or 右上の切替ボタンで旗
+    </p>
+  </main>
+
+  <script>
+    const LEVELS = {
+      easy:   { rows: 9,  cols: 9,  mines: 10 },
+      medium: { rows: 12, cols: 12, mines: 24 },
+      hard:   { rows: 16, cols: 16, mines: 45 }
+    };
+
+    const NUM_COLORS = {
+      1: "text-blue-600",
+      2: "text-emerald-600",
+      3: "text-rose-600",
+      4: "text-indigo-700",
+      5: "text-amber-700",
+      6: "text-cyan-600",
+      7: "text-slate-800",
+      8: "text-slate-500"
+    };
+
+    let currentLevel = "easy";
+    let grid = [];
+    let isFirstClick = true;
+    let isGameOver = false;
+    let flagMode = false;
+    let flagsPlaced = 0;
+    let revealedCount = 0;
+    let timerInterval = null;
+    let seconds = 0;
+
+    const boardEl = document.getElementById("board");
+    const mineCountEl = document.getElementById("mine-count");
+    const timerEl = document.getElementById("timer");
+    const statusBanner = document.getElementById("status-banner");
+    const modeToggleBtn = document.getElementById("mode-toggle");
+    const modeIcon = document.getElementById("mode-icon");
+    const modeText = document.getElementById("mode-text");
+
+    function initGame() {
+      const { rows, cols, mines } = LEVELS[currentLevel];
+      grid = [];
+      isFirstClick = true;
+      isGameOver = false;
+      flagsPlaced = 0;
+      revealedCount = 0;
+      seconds = 0;
+
+      clearInterval(timerInterval);
+      timerInterval = null;
+      timerEl.textContent = "000";
+      mineCountEl.textContent = mines;
+      statusBanner.classList.add("hidden");
+
+      for (let r = 0; r < rows; r++) {
+        const row = [];
+        for (let c = 0; c < cols; c++) {
+          row.push({
+            r, c,
+            isMine: false,
+            isRevealed: false,
+            isFlagged: false,
+            neighborMines: 0
+          });
+        }
+        grid.push(row);
+      }
+
+      renderBoard();
+    }
+
+    function placeMines(safeR, safeC) {
+      const { rows, cols, mines } = LEVELS[currentLevel];
+      let placed = 0;
+      while (placed < mines) {
+        const r = Math.floor(Math.random() * rows);
+        const c = Math.floor(Math.random() * cols);
+        // 初手クリックとその周囲1マスには地雷を置かない（初手安全保証）
+        if (Math.abs(r - safeR) <= 1 && Math.abs(c - safeC) <= 1) continue;
+        if (!grid[r][c].isMine) {
+          grid[r][c].isMine = true;
+          placed++;
+        }
+      }
+
+      // 周囲の地雷数を計算
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (grid[r][c].isMine) continue;
+          let count = 0;
+          forEachNeighbor(r, c, (nr, nc) => {
+            if (grid[nr][nc].isMine) count++;
+          });
+          grid[r][c].neighborMines = count;
+        }
+      }
+    }
+
+    function forEachNeighbor(r, c, callback) {
+      const { rows, cols } = LEVELS[currentLevel];
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          if (dr === 0 && dc === 0) continue;
+          const nr = r + dr;
+          const nc = c + dc;
+          if (nr >= 0 && nr < rows && nc >= 0 && nc < cols) {
+            callback(nr, nc);
+          }
+        }
+      }
+    }
+
+    function startTimer() {
+      if (timerInterval) return;
+      timerInterval = setInterval(() => {
+        seconds = Math.min(999, seconds + 1);
+        timerEl.textContent = String(seconds).padStart(3, "0");
+      }, 1000);
+    }
+
+    function renderBoard() {
+      const { rows, cols } = LEVELS[currentLevel];
+      const cellSize = currentLevel === "hard"
+        ? "w-7 h-7 sm:w-8 sm:h-8 text-xs sm:text-sm"
+        : currentLevel === "medium"
+        ? "w-8 h-8 sm:w-9 sm:h-9 text-sm"
+        : "w-9 h-9 sm:w-10 sm:h-10 text-base";
+
+      boardEl.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+      boardEl.innerHTML = "";
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const cell = grid[r][c];
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.dataset.r = r;
+          btn.dataset.c = c;
+          btn.className = `cell ${cellSize} rounded-lg font-black flex items-center justify-center focus:outline-none`;
+
+          if (cell.isRevealed) {
+            btn.classList.add("revealed");
+            if (cell.isMine) {
+              btn.classList.add("bg-rose-500", "text-white");
+              btn.textContent = "💣";
+            } else {
+              btn.classList.add("bg-slate-100");
+              if (cell.neighborMines > 0) {
+                btn.textContent = cell.neighborMines;
+                btn.classList.add(NUM_COLORS[cell.neighborMines]);
+              }
+            }
+          } else {
+            btn.classList.add("bg-white", "hover:bg-indigo-50", "shadow-sm");
+            if (cell.isFlagged) {
+              btn.textContent = "🚩";
+            }
+          }
+
+          // 左クリック / タップ
+          btn.addEventListener("click", () => {
+            if (flagMode) {
+              toggleFlag(r, c);
+            } else {
+              handleReveal(r, c);
+            }
+          });
+
+          // 右クリックで旗
+          btn.addEventListener("contextmenu", (e) => {
+            e.preventDefault();
+            toggleFlag(r, c);
+          });
+
+          // スマホ長押しで旗
+          let pressTimer = null;
+          btn.addEventListener("touchstart", () => {
+            pressTimer = setTimeout(() => {
+              toggleFlag(r, c);
+              pressTimer = null;
+            }, 380);
+          }, { passive: true });
+          btn.addEventListener("touchend", () => {
+            if (pressTimer) clearTimeout(pressTimer);
+          });
+          btn.addEventListener("touchmove", () => {
+            if (pressTimer) clearTimeout(pressTimer);
+          });
+
+          boardEl.appendChild(btn);
+        }
+      }
+    }
+
+    function toggleFlag(r, c) {
+      if (isGameOver) return;
+      const cell = grid[r][c];
+      if (cell.isRevealed) return;
+
+      cell.isFlagged = !cell.isFlagged;
+      flagsPlaced += cell.isFlagged ? 1 : -1;
+      mineCountEl.textContent = LEVELS[currentLevel].mines - flagsPlaced;
+      renderBoard();
+    }
+
+    function handleReveal(r, c) {
+      if (isGameOver) return;
+      const cell = grid[r][c];
+      if (cell.isRevealed || cell.isFlagged) return;
+
+      if (isFirstClick) {
+        placeMines(r, c);
+        isFirstClick = false;
+        startTimer();
+      }
+
+      if (cell.isMine) {
+        endGame(false);
+        return;
+      }
+
+      revealCell(r, c);
+      checkWin();
+      renderBoard();
+    }
+
+    function revealCell(r, c) {
+      const cell = grid[r][c];
+      if (cell.isRevealed || cell.isFlagged || cell.isMine) return;
+
+      cell.isRevealed = true;
+      revealedCount++;
+
+      if (cell.neighborMines === 0) {
+        forEachNeighbor(r, c, (nr, nc) => {
+          revealCell(nr, nc);
+        });
+      }
+    }
+
+    function checkWin() {
+      const { rows, cols, mines } = LEVELS[currentLevel];
+      if (revealedCount === rows * cols - mines) {
+        endGame(true);
+      }
+    }
+
+    function endGame(isWin) {
+      isGameOver = true;
+      clearInterval(timerInterval);
+
+      const { rows, cols } = LEVELS[currentLevel];
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (grid[r][c].isMine) {
+            if (isWin) {
+              grid[r][c].isFlagged = true;
+            } else {
+              grid[r][c].isRevealed = true;
+            }
+          }
+        }
+      }
+
+      if (isWin) {
+        mineCountEl.textContent = "0";
+        statusBanner.textContent = `🎉 クリアおめでとうございます！（タイム: ${seconds}秒）`;
+        statusBanner.className = "w-full max-w-xl mb-4 px-4 py-3 rounded-xl text-center font-bold text-sm shadow-sm bg-emerald-50 text-emerald-700 border border-emerald-200";
+      } else {
+        statusBanner.textContent = "💥 地雷を踏んでしまいました！リセットで再挑戦できます";
+        statusBanner.className = "w-full max-w-xl mb-4 px-4 py-3 rounded-xl text-center font-bold text-sm shadow-sm bg-rose-50 text-rose-700 border border-rose-200";
+      }
+
+      renderBoard();
+    }
+
+    // 難易度切り替え
+    document.querySelectorAll(".diff-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".diff-btn").forEach(b => {
+          b.classList.remove("bg-indigo-600", "text-white");
+          b.classList.add("text-slate-600", "hover:bg-slate-100");
+        });
+        btn.classList.add("bg-indigo-600", "text-white");
+        btn.classList.remove("text-slate-600", "hover:bg-slate-100");
+        currentLevel = btn.dataset.level;
+        initGame();
+      });
+    });
+
+    // リセットボタン
+    document.getElementById("reset-btn").addEventListener("click", initGame);
+
+    // モード切り替え（開く / 旗）
+    modeToggleBtn.addEventListener("click", () => {
+      flagMode = !flagMode;
+      if (flagMode) {
+        modeIcon.textContent = "🚩";
+        modeText.textContent = "モード: 旗を立てる";
+        modeToggleBtn.className = "flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold border border-rose-200 bg-rose-50 text-rose-700 transition";
+      } else {
+        modeIcon.textContent = "⛏️";
+        modeText.textContent = "モード: 開く";
+        modeToggleBtn.className = "flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition";
+      }
+    });
+
+    initGame();
+  </script>
+</body>
+</html>
