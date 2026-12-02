@@ -1,0 +1,1612 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>授業用・円盤指名ルーレット - Classroom Roulette</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans JP -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans JP', sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      user-select: none;
+    }
+
+    /* 当選結果カードのポップアニメーション */
+    @keyframes slide-pop {
+      0% {
+        opacity: 0;
+        transform: translateY(16px) scale(0.92);
+      }
+      70% {
+        opacity: 1;
+        transform: translateY(-3px) scale(1.03);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .winner-card-anim {
+      animation: slide-pop 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* 上部の固定針（インジケーター）の揺れアニメーション */
+    @keyframes needle-tick {
+      0% { transform: translateX(-50%) rotate(0deg); }
+      40% { transform: translateX(-50%) rotate(-18deg); }
+      100% { transform: translateX(-50%) rotate(0deg); }
+    }
+    .needle-ticking {
+      animation: needle-tick 0.12s ease-out;
+    }
+
+    /* カスタムスクロールバー */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- トースト通知エリア（alert代替） -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- 確認モーダル（confirm代替） -->
+  <div id="confirm-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 border border-slate-200">
+      <h3 id="confirm-title" class="text-lg font-bold text-slate-800 mb-2">確認</h3>
+      <p id="confirm-message" class="text-sm text-slate-600 mb-6 leading-relaxed"></p>
+      <div class="flex justify-end gap-3">
+        <button id="confirm-cancel-btn" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 transition">キャンセル</button>
+        <button id="confirm-ok-btn" class="px-4 py-2 rounded-xl text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 transition">実行する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 新規クラス追加モーダル -->
+  <div id="add-class-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-6 border border-slate-200">
+      <h3 class="text-lg font-bold text-slate-800 mb-1">新規クラスの追加</h3>
+      <p class="text-xs text-slate-500 mb-4">追加するクラス名を入力してください（例：1年3組、2年A組）</p>
+      <input id="new-class-name-input" type="text" placeholder="例：1年3組" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold mb-5 focus:outline-none focus:ring-2 focus:ring-blue-500">
+      <div class="flex justify-end gap-2">
+        <button onclick="closeAddClassModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 transition">キャンセル</button>
+        <button onclick="createNewClass()" class="px-4 py-2 rounded-xl text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 transition">追加する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- トップヘッダー（クラス切り替えタブ・効果音・画面モード切替）             -->
+  <!-- ======================================================================= -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-2xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+
+      <!-- 左：アプリタイトル＆クラス切り替えタブバー -->
+      <div class="flex items-center gap-3 flex-wrap">
+        <div class="flex items-center gap-2 mr-1">
+          <div class="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-xs">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="9"></circle>
+              <path stroke-linecap="round" d="M12 3v9l6.36 3.64"></path>
+            </svg>
+          </div>
+          <span class="font-extrabold text-slate-800 text-base tracking-tight hidden sm:inline">指名ルーレット</span>
+        </div>
+
+        <!-- クラス切り替えタブ群 -->
+        <div id="class-tabs-container" class="flex items-center gap-1.5 overflow-x-auto max-w-[60vw] sm:max-w-md md:max-w-xl py-0.5">
+          <!-- JSで動的生成 -->
+        </div>
+      </div>
+
+      <!-- 右：効果音ミュートボタン＆メイン／設定タブ切り替え -->
+      <div class="flex items-center gap-2">
+        <!-- 効果音ON/OFF -->
+        <button id="btn-sound-toggle" onclick="toggleSound()" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100" title="効果音のON/OFF切り替え">
+          <span id="sound-icon">🔊</span>
+          <span id="sound-label" class="hidden sm:inline">効果音 ON</span>
+        </button>
+
+        <!-- 2タブ切り替え -->
+        <nav class="flex bg-slate-100 p-1 rounded-xl border border-slate-200">
+          <button id="tab-btn-roulette" onclick="switchView('roulette')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition bg-white text-indigo-700 shadow-2xs">
+            ① ルーレット画面
+          </button>
+          <button id="tab-btn-settings" onclick="switchView('settings')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900">
+            ② クラス・名簿設定
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- メインコンテンツエリア -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 flex flex-col">
+
+    <!-- ===================================================================== -->
+    <!-- ① ルーレット画面（教室モニター投影用・クリーンデザイン）              -->
+    <!-- ===================================================================== -->
+    <section id="view-roulette" class="flex-1 flex flex-col gap-5">
+
+      <!-- 上部操作パネル -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-4 shadow-2xs flex flex-wrap items-center justify-between gap-4">
+
+        <!-- 左：抽選モード＆残数＆履歴リセット -->
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80">
+            <button id="mode-btn-unique" onclick="setDrawMode('unique')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition bg-white text-indigo-700 shadow-2xs">
+              1周重複なし
+            </button>
+            <button id="mode-btn-random" onclick="setDrawMode('random')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900">
+              毎回完全ランダム
+            </button>
+          </div>
+
+          <div id="remaining-badge" class="px-3 py-1.5 rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-800 text-xs font-bold flex items-center gap-2">
+            <span>残り <strong id="remaining-count" class="text-sm">0</strong> / <span id="total-eligible-count">0</span>人</span>
+            <button onclick="resetClassHistory()" class="px-2 py-0.5 rounded-lg bg-white hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-bold transition" title="当選済み履歴をリセットして全員を抽選対象に戻します">
+              履歴リセット
+            </button>
+          </div>
+        </div>
+
+        <!-- 右：同時指名人数（1〜4人） -->
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-bold text-slate-500">同時指名:</span>
+          <div class="flex bg-slate-100 p-1 rounded-xl border border-slate-200/80">
+            <button onclick="setPickCount(1)" data-pick-btn="1" class="pick-count-btn px-3 py-1.5 rounded-lg text-xs font-extrabold transition bg-white text-indigo-700 shadow-2xs">1人</button>
+            <button onclick="setPickCount(2)" data-pick-btn="2" class="pick-count-btn px-3 py-1.5 rounded-lg text-xs font-extrabold transition text-slate-600 hover:text-slate-900">2人</button>
+            <button onclick="setPickCount(3)" data-pick-btn="3" class="pick-count-btn px-3 py-1.5 rounded-lg text-xs font-extrabold transition text-slate-600 hover:text-slate-900">3人</button>
+            <button onclick="setPickCount(4)" data-pick-btn="4" class="pick-count-btn px-3 py-1.5 rounded-lg text-xs font-extrabold transition text-slate-600 hover:text-slate-900">4人</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- メインステージ：左（円盤ルーレット）＋ 右（当選結果発表ボード） -->
+      <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+
+        <!-- 左エリア（8/12）：円盤ルーレット本体＆スタートボタン（35〜40人でも読める最大サイズ確保） -->
+        <div class="lg:col-span-8 bg-white rounded-3xl border border-slate-200 p-4 sm:p-6 shadow-xs flex flex-col items-center justify-between relative">
+
+          <!-- 上部クラスタイトル表示 -->
+          <div class="w-full flex items-center justify-between mb-1">
+            <span id="stage-class-title" class="px-3.5 py-1 rounded-full bg-slate-100 text-slate-700 text-xs sm:text-sm font-extrabold tracking-wide">
+              1年1組
+            </span>
+            <span class="text-[11px] text-slate-400 hidden sm:inline">Spaceキーでも回転スタート</span>
+          </div>
+
+          <!-- 円盤ルーレットコンテナ（最大限大きく表示） -->
+          <div class="relative my-1 flex items-center justify-center w-full max-w-[560px] aspect-square">
+            <!-- 上部の固定針（インジケーター） -->
+            <div id="roulette-needle" class="absolute -top-3 left-1/2 -translate-x-1/2 z-20 pointer-events-none drop-shadow-md origin-top">
+              <svg width="42" height="50" viewBox="0 0 44 52" fill="none">
+                <path d="M22 50L4 12C2.5 8.5 5 4 9 4H35C39 4 41.5 8.5 40 12L22 50Z" fill="#ef4444" stroke="#ffffff" stroke-width="3"/>
+                <circle cx="22" cy="14" r="5" fill="#ffffff"/>
+              </svg>
+            </div>
+
+            <!-- Canvas円盤 -->
+            <canvas id="roulette-canvas" class="w-full h-full rounded-full shadow-lg"></canvas>
+
+            <!-- 中央のハブ装飾（文字領域を広く取るためコンパクト化） -->
+            <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+              <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-white shadow-md border-3 border-slate-100 flex items-center justify-center">
+                <div class="w-3 h-3 rounded-full bg-indigo-600"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- スタートボタン -->
+          <div class="w-full max-w-sm mt-3">
+            <button id="btn-spin" onclick="startRouletteSequence()" class="w-full py-3.5 px-8 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white font-black text-lg sm:text-xl tracking-wider shadow-lg shadow-indigo-600/25 transition flex items-center justify-center gap-3 cursor-pointer">
+              <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z"/>
+              </svg>
+              <span id="btn-spin-text">スタート！</span>
+            </button>
+          </div>
+
+          <!-- 先生のこっそり予約確認用：右下の極小ドット（生徒には見えないサイズ・色） -->
+          <div id="stealth-dot" class="absolute bottom-2.5 right-2.5 w-1.5 h-1.5 rounded-full bg-transparent transition-colors duration-200" title=""></div>
+        </div>
+
+        <!-- 右エリア（4/12）：当選者発表ボード -->
+        <div class="lg:col-span-4 bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-xs flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3.5 mb-5">
+              <h2 class="text-base sm:text-lg font-extrabold text-slate-800 flex items-center gap-2">
+                <span class="w-2.5 h-6 rounded-full bg-indigo-600 inline-block"></span>
+                <span>選ばれた人</span>
+              </h2>
+              <button onclick="clearWinnersDisplay()" class="text-xs font-semibold text-slate-400 hover:text-slate-600 transition">
+                表示クリア
+              </button>
+            </div>
+
+            <!-- 当選結果カードリスト -->
+            <div id="winners-container" class="space-y-3.5">
+              <div class="h-48 rounded-2xl border-2 border-dashed border-slate-200 flex flex-col items-center justify-center text-slate-400 p-6 text-center">
+                <span class="text-sm font-bold mb-1">「スタート！」で抽選開始</span>
+                <span class="text-xs">選ばれた生徒が大きく表示されます</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 直近の当選履歴ミニバー -->
+          <div class="mt-6 pt-4 border-t border-slate-100">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-slate-500">この周回の当選済みリスト</span>
+              <span id="history-count-label" class="text-[11px] font-semibold text-slate-400">0名</span>
+            </div>
+            <div id="drawn-history-pills" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto p-1">
+              <span class="text-xs text-slate-400">まだいません</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- ② クラス・名簿設定画面（先生用管理画面）                              -->
+    <!-- ===================================================================== -->
+    <section id="view-settings" class="hidden space-y-6">
+
+      <!-- 上部ヘッダー：クラス管理＆データ初期化 -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 class="text-lg font-extrabold text-slate-800">クラス・名簿・配慮ステータス設定</h2>
+          <p class="text-xs text-slate-500 mt-0.5">現在選択中のクラス：<strong id="settings-current-class-name" class="text-indigo-700">1年1組</strong> の名簿を編集しています。</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="openAddClassModal()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition shadow-2xs">
+            ＋ クラス追加
+          </button>
+          <button onclick="confirmDeleteCurrentClass()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-700 border border-slate-200 transition">
+            このクラスを削除
+          </button>
+          <button onclick="confirmResetAllStorage()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition">
+            全データ初期化（共有PC用）
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- 左カラム（5/12）：クラス名変更＆名簿一括コピペ登録 -->
+        <div class="lg:col-span-5 space-y-6">
+
+          <!-- クラス名の編集 -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs">
+            <label class="block text-xs font-bold text-slate-600 mb-1.5">クラス名の変更</label>
+            <div class="flex gap-2">
+              <input id="edit-class-name-input" type="text" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <button onclick="saveCurrentClassName()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-900 text-white transition">
+                変更保存
+              </button>
+            </div>
+          </div>
+
+          <!-- Excel・スプレッドシート一括コピペ登録 -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs">
+            <h3 class="text-sm font-extrabold text-slate-800 mb-1">名簿の一括コピペ登録</h3>
+            <p class="text-xs text-slate-500 mb-3 leading-relaxed">
+              Excelやスプレッドシートからコピーして貼り付けてください。<br>
+              ・1列目が数字なら<strong>出席番号</strong>、次の文字列を<strong>氏名</strong>として自動抽出します。<br>
+              ・番号がない場合は上から<strong>1番〜連番</strong>を自動付与します。
+            </p>
+            <textarea id="roster-paste-input" rows="8" placeholder="貼り付け例（タブ区切り・改行区切り対応）：&#10;1	青木 翔太&#10;2	伊藤 結衣&#10;3	上田 健太&#10;または氏名のみ縦に貼り付けでもOK" class="w-full p-3 rounded-xl border border-slate-300 text-xs sm:text-sm font-mono bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 mb-3"></textarea>
+
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex gap-2">
+                <button onclick="importRosterFromPaste(true)" class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition">
+                  上書き登録
+                </button>
+                <button onclick="importRosterFromPaste(false)" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition">
+                  末尾に追加
+                </button>
+              </div>
+              <button onclick="addOneStudentRow()" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                ＋ 1名追加
+              </button>
+            </div>
+          </div>
+
+          <!-- 裏操作（隠しコマンド）のカンニングペーパー -->
+          <div class="bg-slate-800 text-slate-200 rounded-2xl p-5 shadow-2xs text-xs space-y-2">
+            <div class="font-bold text-amber-400 flex items-center gap-1.5">
+              <span>🔑 先生用：スマート裏操作ガイド（生徒には非表示）</span>
+            </div>
+            <p class="leading-relaxed text-slate-300">
+              ルーレット画面でキーボードから<strong>「出席番号の数字 ＋ Enterキー」</strong>を押すと、次の当選者（複数人指名の時は1人目）をその生徒にこっそり予約できます。
+            </p>
+            <ul class="list-disc list-inside text-slate-400 space-y-1 pt-1">
+              <li>例：<code class="bg-slate-700 px-1.5 py-0.5 rounded text-white">1</code> <code class="bg-slate-700 px-1.5 py-0.5 rounded text-white">5</code> <code class="bg-slate-700 px-1.5 py-0.5 rounded text-white">Enter</code> → 出席番号15番を予約</li>
+              <li>解除：<code class="bg-slate-700 px-1.5 py-0.5 rounded text-white">Esc</code> キーで予約を静かにキャンセル</li>
+              <li>予約中は画面右下に極小の薄い点だけが表示されます</li>
+            </ul>
+          </div>
+
+        </div>
+
+        <!-- 右カラム（7/12）：登録済み生徒リスト＆3段階ステータス切り替え -->
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100">
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-800">
+                登録済み名簿一覧（計 <span id="settings-roster-count">0</span> 名）
+              </h3>
+              <p class="text-[11px] text-slate-500 mt-0.5">ステータスボタンをクリックすると「通常 → ソフト除外(1/5) → 欠席(0%)」が切り替わります</p>
+            </div>
+
+            <button onclick="resetAllStatusToNormal()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition">
+              全員を「通常」に戻す（翌日用リセット）
+            </button>
+          </div>
+
+          <div class="overflow-y-auto max-h-[580px] pr-1 space-y-2" id="settings-student-list">
+            <!-- JSで動的生成 -->
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    /**
+- ============================================================================
+- 授業用・円盤指名ルーレットWebアプリ コアロジック
+- ============================================================================
+     */
+
+    const STORAGE_KEY = 'classroom_disc_roulette_v1';
+
+    // 円盤のカラーパレット（教室モニターで視認性が高く華やかな配色）
+    const WHEEL_COLORS = [
+      '#4f46e5', // Indigo
+      '#0ea5e9', // Sky
+      '#10b981', // Emerald
+      '#f59e0b', // Amber
+      '#ec4899', // Pink
+      '#8b5cf6', // Violet
+      '#06b6d4', // Cyan
+      '#f97316', // Orange
+      '#14b8a6', // Teal
+      '#6366f1', // Indigo-light
+      '#eab308', // Yellow
+      '#e11d48'  // Rose
+    ];
+
+    // アプリ全体の永続化データ
+    let appData = {
+      classes: [],            // { id, name, students: [{ id, number, name, status: 'normal'|'soft'|'absent' }], drawnIds: [] }
+      activeClassId: null,
+      drawMode: 'unique',     // 'unique' (1周重複なし) | 'random' (毎回完全ランダム)
+      pickCount: 1,           // 1 | 2 | 3 | 4
+      soundEnabled: true
+    };
+
+    // 実行時一時状態（保存不要）
+    let currentView = 'roulette';
+    let isSpinning = false;
+    let wheelSegments = [];        // 現在Canvasに描画中の抽選対象者全員 [{ id, number, name, status }]
+    let currentWheelAngle = 0;     // ラジアン (0 = 右3時方向, -PI/2 = 上12時方向・針の位置)
+    let currentWinners = [];       // 右側ボードに表示中の当選結果リスト [{ order, student }]
+    let stealthNumberBuffer = '';  // キーボード裏入力用バッファ
+    let stealthBufferTimer = null;
+    let reservedStudentNumber = null; // 予約された出席番号
+    let audioCtx = null;
+
+    /**
+- ============================================================================
+- 初期化 & ローカルストレージ永続化
+- ============================================================================
+     */
+    window.addEventListener('DOMContentLoaded', () => {
+      loadData();
+      if (!appData.classes || appData.classes.length === 0) {
+        initDefaultSampleClasses();
+      }
+      if (!appData.activeClassId || !appData.classes.some(c => c.id === appData.activeClassId)) {
+        appData.activeClassId = appData.classes[0].id;
+      }
+
+      setupCanvasResize();
+      setupKeyboardShortcuts();
+      renderAll();
+    });
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          appData = { ...appData, ...parsed };
+        }
+      } catch (e) {
+        console.error('データの読み込みに失敗しました:', e);
+      }
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+      } catch (e) {
+        console.error('データの保存に失敗しました:', e);
+      }
+    }
+
+    /**
+- 初期サンプルデータ（「1年1組（35名）」「1年2組（30名）」）
+     */
+    function initDefaultSampleClasses() {
+      const names1 = [
+        '青木 翔太', '伊藤 結衣', '上田 健太', '遠藤 陽菜', '岡本 大翔',
+        '加藤 美咲', '木村 蓮', '工藤 葵', '小林 悠真', '佐藤 凛',
+        '清水 颯太', '鈴木 芽依', '高橋 樹', '田中 さくら', '千葉 湊',
+        '中村 莉子', '西村 朝陽', '野口 琴音', '橋本 悠斗', '林 結愛',
+        '藤田 陸', '前田 花音', '松本 奏太', '三浦 心春', '村上 蒼空',
+        '森 杏奈', '山口 大和', '山本 彩乃', '吉田 暖', '渡辺 優奈',
+        '渡部 拓海', '石井 詩織', '小川 瑛太', '金子 澪', '斉藤 律'
+      ];
+      const names2 = [
+        '相沢 拓海', '石井 詩織', '岩崎 瑛太', '内田 澪', '大野 律',
+        '太田 紬', '小川 陽向', '尾崎 芽生', '金子 樹里', '川口 颯',
+        '菊地 杏', '久保田 悠', '小池 咲良', '近藤 蓮司', '斉藤 結菜',
+        '坂本 健', '佐々木 彩花', '柴田 陸斗', '菅原 琴葉', '杉山 晴翔',
+        '関口 美月', '高木 湊斗', '武田 陽葵', '竹内 翔', '谷口 心結',
+        '塚本 大輝', '中島 凛音', '長谷川 悠人', '原田 栞', '平井 颯真'
+      ];
+
+      appData.classes = [
+        {
+          id: 'cls_sample_1',
+          name: '1年1組',
+          students: names1.map((name, i) => ({
+            id: `st_1_${i + 1}`,
+            number: i + 1,
+            name,
+            status: 'normal'
+          })),
+          drawnIds: []
+        },
+        {
+          id: 'cls_sample_2',
+          name: '1年2組',
+          students: names2.map((name, i) => ({
+            id: `st_2_${i + 1}`,
+            number: i + 1,
+            name,
+            status: 'normal'
+          })),
+          drawnIds: []
+        }
+      ];
+      appData.activeClassId = 'cls_sample_1';
+      saveData();
+    }
+
+    function getActiveClass() {
+      return appData.classes.find(c => c.id === appData.activeClassId) || appData.classes[0];
+    }
+
+    /**
+- ============================================================================
+- Web Audio API 効果音エンジン（外部音源ファイル不要）
+- ============================================================================
+     */
+    function ensureAudioContext() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          audioCtx = new AudioContextClass();
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    // 針が境界線を通過する「カチッ」音
+    function playTickSound() {
+      if (!appData.soundEnabled) return;
+      try {
+        ensureAudioContext();
+        if (!audioCtx) return;
+
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(950, now);
+        osc.frequency.exponentialRampToValueAtTime(280, now + 0.035);
+
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        osc.start(now);
+        osc.stop(now + 0.04);
+      } catch (e) {
+        // 無視
+      }
+    }
+
+    // 当選決定時の軽快なファンファーレ音
+    function playFanfareSound() {
+      if (!appData.soundEnabled) return;
+      try {
+        ensureAudioContext();
+        if (!audioCtx) return;
+
+        const now = audioCtx.currentTime;
+        const notes = [523.25, 659.25, 783.99, 1046.50]; // ド・ミ・ソ・高いド
+
+        notes.forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          const startTime = now + idx * 0.075;
+          const duration = idx === notes.length - 1 ? 0.45 : 0.14;
+
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, startTime);
+
+          gain.gain.setValueAtTime(0.2, startTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+
+          osc.start(startTime);
+          osc.stop(startTime + duration);
+        });
+      } catch (e) {
+        // 無視
+      }
+    }
+
+    function toggleSound() {
+      appData.soundEnabled = !appData.soundEnabled;
+      saveData();
+      updateSoundToggleUI();
+      if (appData.soundEnabled) {
+        playTickSound();
+      }
+    }
+
+    function updateSoundToggleUI() {
+      const btn = document.getElementById('btn-sound-toggle');
+      const icon = document.getElementById('sound-icon');
+      const label = document.getElementById('sound-label');
+      if (appData.soundEnabled) {
+        btn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100';
+        icon.textContent = '🔊';
+        label.textContent = '効果音 ON';
+      } else {
+        btn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 bg-slate-100 border-slate-200 text-slate-500 hover:bg-slate-200';
+        icon.textContent = '🔇';
+        label.textContent = '消音 OFF';
+      }
+    }
+
+    /**
+- ============================================================================
+- 画面切り替え & クラス切り替え UI
+- ============================================================================
+     */
+    function renderAll() {
+      renderClassTabs();
+      updateSoundToggleUI();
+      updateDrawModeUI();
+      updatePickCountUI();
+
+      const cls = getActiveClass();
+      if (cls) {
+        document.getElementById('stage-class-title').textContent = cls.name;
+        document.getElementById('settings-current-class-name').textContent = cls.name;
+        document.getElementById('edit-class-name-input').value = cls.name;
+      }
+
+      refreshWheelSegments();
+      drawRouletteWheel();
+      updateRemainingBadge();
+      renderWinnersBoard();
+      renderDrawnHistoryPills();
+      renderSettingsStudentList();
+    }
+
+    function renderClassTabs() {
+      const container = document.getElementById('class-tabs-container');
+      container.innerHTML = '';
+
+      appData.classes.forEach(cls => {
+        const isActive = cls.id === appData.activeClassId;
+        const btn = document.createElement('button');
+        btn.className = isActive
+          ? 'px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-indigo-600 text-white shadow-xs shrink-0 transition'
+          : 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 shrink-0 transition';
+        btn.textContent = cls.name;
+        btn.onclick = () => switchActiveClass(cls.id);
+        container.appendChild(btn);
+      });
+    }
+
+    function switchActiveClass(classId) {
+      if (isSpinning) return;
+      appData.activeClassId = classId;
+      currentWinners = [];
+      reservedStudentNumber = null;
+      updateStealthDotUI();
+      saveData();
+      renderAll();
+    }
+
+    function switchView(viewName) {
+      if (isSpinning) return;
+      currentView = viewName;
+      const rouletteView = document.getElementById('view-roulette');
+      const settingsView = document.getElementById('view-settings');
+      const btnRoulette = document.getElementById('tab-btn-roulette');
+      const btnSettings = document.getElementById('tab-btn-settings');
+
+      if (viewName === 'roulette') {
+        rouletteView.classList.remove('hidden');
+        settingsView.classList.add('hidden');
+        btnRoulette.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition bg-white text-indigo-700 shadow-2xs';
+        btnSettings.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900';
+        resizeCanvasToContainer();
+        refreshWheelSegments();
+        drawRouletteWheel();
+        updateRemainingBadge();
+      } else {
+        rouletteView.classList.add('hidden');
+        settingsView.classList.remove('hidden');
+        btnSettings.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition bg-white text-indigo-700 shadow-2xs';
+        btnRoulette.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900';
+        renderSettingsStudentList();
+      }
+    }
+
+    function setDrawMode(mode) {
+      if (isSpinning) return;
+      appData.drawMode = mode;
+      saveData();
+      updateDrawModeUI();
+      updateRemainingBadge();
+      refreshWheelSegments();
+      drawRouletteWheel();
+    }
+
+    function updateDrawModeUI() {
+      const btnUnique = document.getElementById('mode-btn-unique');
+      const btnRandom = document.getElementById('mode-btn-random');
+      const badge = document.getElementById('remaining-badge');
+
+      if (appData.drawMode === 'unique') {
+        btnUnique.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition bg-white text-indigo-700 shadow-2xs';
+        btnRandom.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900';
+        badge.classList.remove('opacity-50');
+      } else {
+        btnRandom.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition bg-white text-indigo-700 shadow-2xs';
+        btnUnique.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900';
+        badge.classList.add('opacity-50');
+      }
+    }
+
+    function setPickCount(count) {
+      if (isSpinning) return;
+      appData.pickCount = count;
+      saveData();
+      updatePickCountUI();
+    }
+
+    function updatePickCountUI() {
+      document.querySelectorAll('.pick-count-btn').forEach(btn => {
+        const val = parseInt(btn.dataset.pickBtn, 10);
+        if (val === appData.pickCount) {
+          btn.className = 'pick-count-btn px-3 py-1.5 rounded-lg text-xs font-extrabold transition bg-white text-indigo-700 shadow-2xs';
+        } else {
+          btn.className = 'pick-count-btn px-3 py-1.5 rounded-lg text-xs font-extrabold transition text-slate-600 hover:text-slate-900';
+        }
+      });
+    }
+
+    /**
+- ============================================================================
+- 抽選プール計算 & 円盤Canvas描画（全員表示対応）
+- ============================================================================
+     */
+    function getEligibleStudents(cls) {
+      if (!cls) return [];
+      // 欠席（absent）は完全除外
+      const present = cls.students.filter(s => s.status !== 'absent');
+      if (appData.drawMode === 'unique') {
+        return present.filter(s => !cls.drawnIds.includes(s.id));
+      }
+      return present;
+    }
+
+    /**
+- 円盤に表示するセグメントを構築する
+- ・現在抽選対象となっている生徒全員（最大40名以上でも全員）をそのまま並べる
+- ・「重複なし」モードでは当選済みの生徒は除外され、回転ごとにピースが減っていく
+     */
+    function refreshWheelSegments(excludeIds = []) {
+      const cls = getActiveClass();
+      if (!cls) {
+        wheelSegments = [];
+        return;
+      }
+
+      let pool = getEligibleStudents(cls).filter(s => !excludeIds.includes(s.id));
+
+      // 1周完了して0人になった場合は、欠席以外の全生徒を表示
+      if (pool.length === 0) {
+        pool = cls.students.filter(s => s.status !== 'absent' && !excludeIds.includes(s.id));
+      }
+
+      wheelSegments = [...pool];
+    }
+
+    function setupCanvasResize() {
+      window.addEventListener('resize', () => {
+        if (currentView === 'roulette') {
+          resizeCanvasToContainer();
+          drawRouletteWheel();
+        }
+      });
+      resizeCanvasToContainer();
+    }
+
+    function resizeCanvasToContainer() {
+      const canvas = document.getElementById('roulette-canvas');
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const size = Math.max(280, Math.floor(rect.width));
+      canvas.width = size * dpr;
+      canvas.height = size * dpr;
+    }
+
+    function drawRouletteWheel() {
+      const canvas = document.getElementById('roulette-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const width = canvas.width;
+      const height = canvas.height;
+      if (width === 0 || height === 0) return;
+
+      const cx = width / 2;
+      const cy = height / 2;
+      const radius = Math.min(cx, cy) - 6;
+
+      ctx.clearRect(0, 0, width, height);
+
+      // 外枠リング
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius + 4, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.stroke();
+
+      const count = wheelSegments.length;
+      if (count === 0) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fill();
+        ctx.fillStyle = '#64748b';
+        ctx.font = `bold ${Math.max(14, radius * 0.08)}px "Noto Sans JP", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('抽選対象者がいません', cx, cy);
+        return;
+      }
+
+      const arcAngle = (Math.PI * 2) / count;
+
+      // 人数に応じてフォントサイズ・境界線の太さ・文字位置を動的に最適化
+      // ピース外周での弧の長さ(radius * arcAngle)に収まるよう自動スケーリング
+      const outerArcWidth = radius * arcAngle;
+      const dynamicFontSize = count <= 6
+        ? Math.min(28, radius * 0.11)
+        : Math.max(10.5, Math.min(24, outerArcWidth * 0.56));
+      const strokeWidth = count >= 25 ? 1.2 : (count >= 15 ? 1.8 : 2.5);
+      const pinRadius = count >= 25 ? 2.2 : 3.2;
+      const textRightMargin = count >= 25 ? 14 : 20;
+      const maxTextWidth = radius * 0.72; // 中央ハブに被らない最大描画幅
+
+      for (let i = 0; i < count; i++) {
+        const startAngle = currentWheelAngle + i * arcAngle;
+        const endAngle = startAngle + arcAngle;
+        const segment = wheelSegments[i];
+
+        // ピース塗りつぶし（隣り合う色が被らないよう調整）
+        let colorIdx = i % WHEEL_COLORS.length;
+        if (i === count - 1 && count > 1 && colorIdx === 0) {
+          colorIdx = 2;
+        }
+
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, radius, startAngle, endAngle);
+        ctx.closePath();
+        ctx.fillStyle = WHEEL_COLORS[colorIdx];
+        ctx.fill();
+
+        // ピース境界線
+        ctx.lineWidth = strokeWidth;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+
+        // テキスト描画（放射状・外側寄せ）
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(startAngle + arcAngle / 2);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.font = `800 ${dynamicFontSize}px "Noto Sans JP", "Inter", sans-serif`;
+
+        // 影をつけて白文字の視認性向上
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.42)';
+        ctx.shadowBlur = 3;
+        ctx.shadowOffsetX = 1;
+        ctx.shadowOffsetY = 1;
+
+        // 30人以上など人数が多い場合はスペースを詰めてコンパクトに表示するとより読みやすい
+        const displayName = count >= 24 ? segment.name.replace(/\s+/g, '') : segment.name;
+        ctx.fillText(displayName, radius - textRightMargin, 0, maxTextWidth);
+
+        // ピン装飾（境界線外周の白い丸）
+        ctx.restore();
+        ctx.beginPath();
+        const pinX = cx + Math.cos(startAngle) * (radius - 6);
+        const pinY = cy + Math.sin(startAngle) * (radius - 6);
+        ctx.arc(pinX, pinY, pinRadius, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255,255,255,0.85)';
+        ctx.fill();
+      }
+    }
+
+    /**
+- ============================================================================
+- 抽選ロジック & 物理減速アニメーション（複数人同時指名・裏予約対応）
+- ============================================================================
+     */
+    function pickNextWinnerStudent(cls, alreadyPickedInBatchIds) {
+      const presentStudents = cls.students.filter(s => s.status !== 'absent');
+      if (presentStudents.length === 0) return null;
+
+      // 1. 先生による裏予約（出席番号キー入力）がある場合は最優先で当選
+      if (reservedStudentNumber !== null) {
+        const reserved = presentStudents.find(
+          s => Number(s.number) === Number(reservedStudentNumber) && !alreadyPickedInBatchIds.includes(s.id)
+        );
+        reservedStudentNumber = null;
+        updateStealthDotUI();
+        if (reserved) {
+          return reserved;
+        }
+      }
+
+      // 2. 通常の抽選プール作成
+      let candidates = getEligibleStudents(cls).filter(s => !alreadyPickedInBatchIds.includes(s.id));
+
+      // 1周完了して残りが0人になった場合は自動的に新しい周回へリセット
+      if (candidates.length === 0) {
+        cls.drawnIds = [];
+        saveData();
+        candidates = presentStudents.filter(s => !alreadyPickedInBatchIds.includes(s.id));
+        if (candidates.length === 0) {
+          candidates = presentStudents;
+        }
+        showToast('全員が1周したため、新しい周回をスタートしました！', 'info');
+      }
+
+      // 3. 重み付き抽選（通常=1.0、ソフト除外=0.2）
+      const weights = candidates.map(s => (s.status === 'soft' ? 0.2 : 1.0));
+      const totalWeight = weights.reduce((acc, w) => acc + w, 0);
+      let r = Math.random() * totalWeight;
+
+      for (let i = 0; i < candidates.length; i++) {
+        r -= weights[i];
+        if (r <= 0) {
+          return candidates[i];
+        }
+      }
+      return candidates[candidates.length - 1];
+    }
+
+    async function startRouletteSequence() {
+      if (isSpinning) return;
+      const cls = getActiveClass();
+      if (!cls) return;
+
+      const presentCount = cls.students.filter(s => s.status !== 'absent').length;
+      if (presentCount === 0) {
+        showToast('抽選対象の生徒がいません。「② クラス・名簿設定」を確認してください。', 'error');
+        return;
+      }
+
+      ensureAudioContext();
+      isSpinning = true;
+      currentWinners = [];
+      renderWinnersBoard();
+
+      const spinBtn = document.getElementById('btn-spin');
+      const spinBtnText = document.getElementById('btn-spin-text');
+      spinBtn.disabled = true;
+      spinBtn.classList.add('opacity-70', 'cursor-not-allowed');
+
+      const targetPickCount = Math.min(appData.pickCount, presentCount);
+      const batchPickedIds = [];
+
+      for (let step = 0; step < targetPickCount; step++) {
+        spinBtnText.textContent = targetPickCount > 1
+          ? `抽選中... (${step + 1} / ${targetPickCount}人目)`
+          : '抽選中...';
+
+        // 当選者を先に内部決定
+        const winner = pickNextWinnerStudent(cls, batchPickedIds);
+        if (!winner) break;
+
+        // 回転開始前に円盤を最新の抽選対象全員（重複なしモードなら既に確定した人は除外）に更新
+        refreshWheelSegments(appData.drawMode === 'unique' ? batchPickedIds : []);
+
+        batchPickedIds.push(winner.id);
+
+        // 物理減速アニメーションで当選者のピースが上部の針(-PI/2)にピタッと止まるよう回転
+        const duration = targetPickCount === 1 ? 3000 : 2100;
+        await animateSpinToWinner(winner.id, duration);
+
+        // 当選確定処理
+        playFanfareSound();
+
+        if (appData.drawMode === 'unique' && !cls.drawnIds.includes(winner.id)) {
+          cls.drawnIds.push(winner.id);
+        }
+        saveData();
+
+        currentWinners.push({
+          order: step + 1,
+          student: winner
+        });
+
+        renderWinnersBoard();
+        updateRemainingBadge();
+        renderDrawnHistoryPills();
+
+        // 複数人指名の時は次の回転まで少し間を置く（次の人が減った状態の円盤も一瞬見せる）
+        if (step < targetPickCount - 1) {
+          if (appData.drawMode === 'unique') {
+            refreshWheelSegments();
+            drawRouletteWheel();
+          }
+          await sleep(750);
+        }
+      }
+
+      // 抽選完了後、次の回転に備えて円盤のピースを最新状態（当選済みを除いた残り全員）に更新
+      if (appData.drawMode === 'unique') {
+        refreshWheelSegments();
+        drawRouletteWheel();
+      }
+
+      isSpinning = false;
+      spinBtn.disabled = false;
+      spinBtn.classList.remove('opacity-70', 'cursor-not-allowed');
+      spinBtnText.textContent = 'スタート！';
+    }
+
+    /**
+- 指定された当選者IDのセグメントが上部の針（-PI/2）に止まるよう滑らかに減速回転する
+     */
+    function animateSpinToWinner(winnerId, durationMs) {
+      return new Promise(resolve => {
+        const count = wheelSegments.length;
+        if (count === 0) {
+          resolve();
+          return;
+        }
+
+        const winnerIndex = wheelSegments.findIndex(s => s.id === winnerId);
+        const targetIdx = winnerIndex >= 0 ? winnerIndex : 0;
+        const arcAngle = (Math.PI * 2) / count;
+
+        // ピース内の少しランダムなオフセット（端すぎない中央付近 ±30%）
+        const jitter = (Math.random() - 0.5) * arcAngle * 0.6;
+        const segmentCenterOffset = targetIdx * arcAngle + arcAngle / 2 + jitter;
+
+        // 上部の針は -PI / 2 (12時方向)
+        // desiredFinalAngle + segmentCenterOffset ≡ -PI/2 (mod 2*PI)
+        const needleAngle = -Math.PI / 2;
+        const twoPi = Math.PI * 2;
+
+        const currentMod = ((currentWheelAngle % twoPi) + twoPi) % twoPi;
+        const targetMod = (((needleAngle - segmentCenterOffset) % twoPi) + twoPi) % twoPi;
+
+        let delta = targetMod - currentMod;
+        if (delta <= 0) delta += twoPi;
+
+        // 5〜7周分の回転数を加算
+        const extraSpins = (5 + Math.floor(Math.random() * 2)) * twoPi;
+        const totalRotation = extraSpins + delta;
+
+        const startAngle = currentWheelAngle;
+        const startTime = performance.now();
+        let lastTickIndex = Math.floor((startAngle - needleAngle) / arcAngle);
+
+        const needleEl = document.getElementById('roulette-needle');
+
+        function frame(now) {
+          const elapsed = now - startTime;
+          const t = Math.min(1, elapsed / durationMs);
+          // easeOutQuart による自然な減速カーブ
+          const eased = 1 - Math.pow(1 - t, 4);
+
+          currentWheelAngle = startAngle + totalRotation * eased;
+          drawRouletteWheel();
+
+          // ピン通過検知＆カチカチ音＋針の揺れ
+          const currentTickIndex = Math.floor((currentWheelAngle - needleAngle) / arcAngle);
+          if (currentTickIndex !== lastTickIndex) {
+            lastTickIndex = currentTickIndex;
+            playTickSound();
+            if (needleEl) {
+              needleEl.classList.remove('needle-ticking');
+              void needleEl.offsetWidth; // リフロー強制でアニメーション再発火
+              needleEl.classList.add('needle-ticking');
+            }
+          }
+
+          if (t < 1) {
+            requestAnimationFrame(frame);
+          } else {
+            currentWheelAngle = startAngle + totalRotation;
+            drawRouletteWheel();
+            resolve();
+          }
+        }
+
+        requestAnimationFrame(frame);
+      });
+    }
+
+    function sleep(ms) {
+      return new Promise(r => setTimeout(r, ms));
+    }
+
+    /**
+- ============================================================================
+- 右側「選ばれた人」ボード & 履歴表示
+- ============================================================================
+     */
+    function renderWinnersBoard() {
+      const container = document.getElementById('winners-container');
+      container.innerHTML = '';
+
+      if (currentWinners.length === 0) {
+        container.innerHTML = `
+          <div class="h-48 rounded-2xl border-2 border-dashed border-slate-200 flex flex-col items-center justify-center text-slate-400 p-6 text-center">
+            <span class="text-sm font-bold mb-1">「スタート！」で抽選開始</span>
+            <span class="text-xs">選ばれた生徒が大きく表示されます</span>
+          </div>
+        `;
+        return;
+      }
+
+      const circleNumbers = ['①', '②', '③', '④'];
+
+      currentWinners.forEach(item => {
+        const badgeText = currentWinners.length > 1
+          ? circleNumbers[item.order - 1] || `${item.order}.`
+          : '当選';
+
+        const card = document.createElement('div');
+        card.className = 'winner-card-anim rounded-2xl bg-gradient-to-r from-indigo-600 to-blue-600 text-white p-4 sm:p-5 shadow-md flex items-center justify-between gap-3';
+        card.innerHTML = `
+          <div class="flex items-center gap-3.5 min-w-0">
+            <span class="px-2.5 py-1 rounded-xl bg-white/20 text-white font-black text-sm sm:text-base shrink-0">
+              ${badgeText}
+            </span>
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-indigo-100 leading-none mb-1">
+                出席番号 ${escapeHtml(String(item.student.number))}番
+              </div>
+              <div class="text-xl sm:text-2xl font-black tracking-wide truncate">
+                ${escapeHtml(item.student.name)}
+              </div>
+            </div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function clearWinnersDisplay() {
+      currentWinners = [];
+      renderWinnersBoard();
+    }
+
+    function updateRemainingBadge() {
+      const cls = getActiveClass();
+      if (!cls) return;
+      const present = cls.students.filter(s => s.status !== 'absent');
+      const remaining = present.filter(s => !cls.drawnIds.includes(s.id));
+
+      document.getElementById('total-eligible-count').textContent = present.length;
+      document.getElementById('remaining-count').textContent = remaining.length;
+    }
+
+    function renderDrawnHistoryPills() {
+      const cls = getActiveClass();
+      const container = document.getElementById('drawn-history-pills');
+      const countLabel = document.getElementById('history-count-label');
+      if (!cls) return;
+
+      const drawnStudents = cls.drawnIds
+        .map(id => cls.students.find(s => s.id === id))
+        .filter(Boolean);
+
+      countLabel.textContent = `${drawnStudents.length}名`;
+      container.innerHTML = '';
+
+      if (drawnStudents.length === 0) {
+        container.innerHTML = '<span class="text-xs text-slate-400">まだいません</span>';
+        return;
+      }
+
+      drawnStudents.forEach(st => {
+        const pill = document.createElement('span');
+        pill.className = 'px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-semibold border border-slate-200';
+        pill.textContent = `${st.number}.${st.name}`;
+        container.appendChild(pill);
+      });
+    }
+
+    function resetClassHistory() {
+      const cls = getActiveClass();
+      if (!cls || isSpinning) return;
+      cls.drawnIds = [];
+      saveData();
+      updateRemainingBadge();
+      renderDrawnHistoryPills();
+      refreshWheelSegments();
+      drawRouletteWheel();
+      showToast(`「${cls.name}」の当選履歴をリセットしました`, 'info');
+    }
+
+    /**
+- ============================================================================
+- キーボードショートカット & 先生用スマート裏予約（出席番号 + Enter）
+- ============================================================================
+     */
+    function setupKeyboardShortcuts() {
+      window.addEventListener('keydown', (e) => {
+        // 入力フォーム・モーダル操作中は無視
+        const tag = document.activeElement ? document.activeElement.tagName : '';
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        if (currentView !== 'roulette') return;
+
+        // Spaceキーでルーレット回転スタート
+        if (e.code === 'Space') {
+          e.preventDefault();
+          startRouletteSequence();
+          return;
+        }
+
+        // 数字キー入力（出席番号予約バッファ）
+        if (/^[0-9]$/.test(e.key)) {
+          stealthNumberBuffer += e.key;
+          clearTimeout(stealthBufferTimer);
+          stealthBufferTimer = setTimeout(() => {
+            stealthNumberBuffer = '';
+          }, 3000);
+          return;
+        }
+
+        // Enterキーで出席番号予約確定
+        if (e.key === 'Enter' && stealthNumberBuffer.length > 0) {
+          e.preventDefault();
+          const num = parseInt(stealthNumberBuffer, 10);
+          stealthNumberBuffer = '';
+          clearTimeout(stealthBufferTimer);
+
+          const cls = getActiveClass();
+          if (cls && cls.students.some(s => Number(s.number) === num && s.status !== 'absent')) {
+            reservedStudentNumber = num;
+            updateStealthDotUI();
+          }
+          return;
+        }
+
+        // Escキーで予約解除
+        if (e.key === 'Escape') {
+          stealthNumberBuffer = '';
+          reservedStudentNumber = null;
+          updateStealthDotUI();
+        }
+      });
+    }
+
+    function updateStealthDotUI() {
+      const dot = document.getElementById('stealth-dot');
+      if (!dot) return;
+      if (reservedStudentNumber !== null) {
+        dot.className = 'absolute bottom-2.5 right-2.5 w-1.5 h-1.5 rounded-full bg-indigo-400/70 transition-colors duration-200';
+      } else {
+        dot.className = 'absolute bottom-2.5 right-2.5 w-1.5 h-1.5 rounded-full bg-transparent transition-colors duration-200';
+      }
+    }
+
+    /**
+- ============================================================================
+- ② クラス・名簿設定画面のロジック
+- ============================================================================
+     */
+    function openAddClassModal() {
+      const input = document.getElementById('new-class-name-input');
+      input.value = '';
+      const modal = document.getElementById('add-class-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => input.focus(), 50);
+    }
+
+    function closeAddClassModal() {
+      const modal = document.getElementById('add-class-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function createNewClass() {
+      const name = document.getElementById('new-class-name-input').value.trim();
+      if (!name) {
+        showToast('クラス名を入力してください', 'warning');
+        return;
+      }
+
+      const newCls = {
+        id: 'cls_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        name,
+        students: [],
+        drawnIds: []
+      };
+
+      appData.classes.push(newCls);
+      appData.activeClassId = newCls.id;
+      saveData();
+      closeAddClassModal();
+      renderAll();
+      showToast(`「${name}」を追加しました`, 'success');
+    }
+
+    function saveCurrentClassName() {
+      const cls = getActiveClass();
+      if (!cls) return;
+      const newName = document.getElementById('edit-class-name-input').value.trim();
+      if (!newName) {
+        showToast('クラス名を入力してください', 'warning');
+        return;
+      }
+      cls.name = newName;
+      saveData();
+      renderAll();
+      showToast('クラス名を変更しました', 'success');
+    }
+
+    function confirmDeleteCurrentClass() {
+      if (appData.classes.length <= 1) {
+        showToast('最後の1クラスは削除できません', 'warning');
+        return;
+      }
+      const cls = getActiveClass();
+      showConfirm(
+        'クラスの削除確認',
+        `「${cls.name}」と登録されている名簿データを削除しますか？`,
+        () => {
+          appData.classes = appData.classes.filter(c => c.id !== cls.id);
+          appData.activeClassId = appData.classes[0].id;
+          saveData();
+          renderAll();
+          showToast(`「${cls.name}」を削除しました`, 'info');
+        }
+      );
+    }
+
+    function confirmResetAllStorage() {
+      showConfirm(
+        '全データの完全初期化',
+        'すべてのクラス・名簿・当選履歴を完全に消去し、初期状態に戻します。共有PCでの利用後などに便利です。よろしいですか？',
+        () => {
+          localStorage.removeItem(STORAGE_KEY);
+          currentWinners = [];
+          reservedStudentNumber = null;
+          initDefaultSampleClasses();
+          renderAll();
+          showToast('すべてのデータを初期化しました', 'info');
+        }
+      );
+    }
+
+    /**
+- Excel・スプレッドシート一括コピペ登録（番号・氏名自動クレンジング）
+     */
+    function importRosterFromPaste(overwrite) {
+      const cls = getActiveClass();
+      if (!cls) return;
+
+      const raw = document.getElementById('roster-paste-input').value.trim();
+      if (!raw) {
+        showToast('名簿データを貼り付けてください', 'warning');
+        return;
+      }
+
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
+      const startNum = overwrite ? 1 : (cls.students.reduce((max, s) => Math.max(max, Number(s.number) || 0), 0) + 1);
+      const imported = [];
+
+      lines.forEach((line, idx) => {
+        const cols = line.includes('\t')
+          ? line.split('\t').map(c => c.trim()).filter(Boolean)
+          : line.split(/[,，]/).map(c => c.trim()).filter(Boolean);
+
+        let number = startNum + idx;
+        let name = '';
+
+        if (cols.length === 1) {
+          // 名前のみ、または「1 青木翔太」のようにスペース区切りで番号付きの場合
+          const match = cols[0].match(/^(\d+)[\s .．)）]+(.+)$/);
+          if (match) {
+            number = parseInt(match[1], 10);
+            name = match[2].trim();
+          } else {
+            name = cols[0];
+          }
+        } else {
+          // 1列目が数字なら出席番号、2列目を氏名として抽出（3列目以降のふりがな・性別等は無視）
+          if (/^\d+$/.test(cols[0])) {
+            number = parseInt(cols[0], 10);
+            name = cols[1];
+          } else {
+            name = cols[0];
+          }
+        }
+
+        if (name) {
+          imported.push({
+            id: 'st_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 6),
+            number,
+            name,
+            status: 'normal'
+          });
+        }
+      });
+
+      if (imported.length === 0) {
+        showToast('有効な名簿データを読み取れませんでした', 'error');
+        return;
+      }
+
+      if (overwrite) {
+        cls.students = imported;
+        cls.drawnIds = [];
+      } else {
+        cls.students = [...cls.students, ...imported];
+      }
+
+      document.getElementById('roster-paste-input').value = '';
+      saveData();
+      renderAll();
+      showToast(`${imported.length}名の名簿を登録しました`, 'success');
+    }
+
+    function addOneStudentRow() {
+      const cls = getActiveClass();
+      if (!cls) return;
+      const nextNum = cls.students.reduce((max, s) => Math.max(max, Number(s.number) || 0), 0) + 1;
+      cls.students.push({
+        id: 'st_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        number: nextNum,
+        name: `生徒 ${nextNum}`,
+        status: 'normal'
+      });
+      saveData();
+      renderAll();
+    }
+
+    function updateStudentInfo(studentId, field, value) {
+      const cls = getActiveClass();
+      if (!cls) return;
+      const st = cls.students.find(s => s.id === studentId);
+      if (!st) return;
+      st[field] = field === 'number' ? (parseInt(value, 10) || value) : value;
+      saveData();
+      refreshWheelSegments();
+      drawRouletteWheel();
+    }
+
+    function cycleStudentStatus(studentId) {
+      const cls = getActiveClass();
+      if (!cls) return;
+      const st = cls.students.find(s => s.id === studentId);
+      if (!st) return;
+
+      const order = ['normal', 'soft', 'absent'];
+      const nextIdx = (order.indexOf(st.status) + 1) % order.length;
+      st.status = order[nextIdx];
+
+      saveData();
+      renderSettingsStudentList();
+      updateRemainingBadge();
+      refreshWheelSegments();
+      drawRouletteWheel();
+    }
+
+    function resetAllStatusToNormal() {
+      const cls = getActiveClass();
+      if (!cls) return;
+      cls.students.forEach(s => {
+        s.status = 'normal';
+      });
+      saveData();
+      renderAll();
+      showToast('全員のステータスを「通常」に戻しました', 'success');
+    }
+
+    function removeStudent(studentId) {
+      const cls = getActiveClass();
+      if (!cls) return;
+      cls.students = cls.students.filter(s => s.id !== studentId);
+      cls.drawnIds = cls.drawnIds.filter(id => id !== studentId);
+      saveData();
+      renderAll();
+    }
+
+    function renderSettingsStudentList() {
+      const cls = getActiveClass();
+      const container = document.getElementById('settings-student-list');
+      const countEl = document.getElementById('settings-roster-count');
+      if (!cls || !container) return;
+
+      countEl.textContent = cls.students.length;
+      container.innerHTML = '';
+
+      if (cls.students.length === 0) {
+        container.innerHTML = '<div class="py-10 text-center text-xs text-slate-400">まだ生徒が登録されていません。左のエリアから名簿をコピペして登録してください。</div>';
+        return;
+      }
+
+      const statusConfig = {
+        normal: {
+          label: '🟢 通常（対象）',
+          btnClass: 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100',
+          rowClass: 'bg-white border-slate-200'
+        },
+        soft: {
+          label: '🟡 ソフト除外 (1/5)',
+          btnClass: 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100',
+          rowClass: 'bg-amber-50/30 border-amber-200'
+        },
+        absent: {
+          label: '⚪ 欠席・除外 (0%)',
+          btnClass: 'bg-slate-200 text-slate-600 border-slate-300 hover:bg-slate-300',
+          rowClass: 'bg-slate-100/70 border-slate-200 opacity-75'
+        }
+      };
+
+      cls.students.forEach(st => {
+        const cfg = statusConfig[st.status] || statusConfig.normal;
+        const row = document.createElement('div');
+        row.className = `flex items-center justify-between gap-2 p-2.5 rounded-xl border ${cfg.rowClass} transition`;
+        row.innerHTML = `
+          <div class="flex items-center gap-2 flex-1 min-w-0">
+            <input type="text" value="${escapeHtml(String(st.number))}" onchange="updateStudentInfo('${st.id}', 'number', this.value)" class="w-12 px-1.5 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold text-center focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <input type="text" value="${escapeHtml(st.name)}" onchange="updateStudentInfo('${st.id}', 'name', this.value)" class="flex-1 min-w-0 px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button onclick="cycleStudentStatus('${st.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border transition ${cfg.btnClass}">
+              ${cfg.label}
+            </button>
+            <button onclick="removeStudent('${st.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="削除">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+              </svg>
+            </button>
+          </div>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    /**
+- ============================================================================
+- ユーティリティ（トースト・確認モーダル・HTMLエスケープ）
+- ============================================================================
+     */
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const styles = {
+        info: 'bg-slate-800 text-white border-slate-700',
+        success: 'bg-emerald-700 text-white border-emerald-600',
+        warning: 'bg-amber-600 text-white border-amber-500',
+        error: 'bg-rose-700 text-white border-rose-600'
+      };
+      toast.className = `${styles[type] || styles.info} px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-semibold pointer-events-auto transition-all duration-300 transform translate-y-2 opacity-0`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function showConfirm(title, message, onConfirm) {
+      const modal = document.getElementById('confirm-modal');
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+
+      const okBtn = document.getElementById('confirm-ok-btn');
+      const cancelBtn = document.getElementById('confirm-cancel-btn');
+
+      const cleanup = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      };
+
+      okBtn.onclick = () => {
+        cleanup();
+        onConfirm();
+      };
+      cancelBtn.onclick = cleanup;
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function escapeHtml(str) {
+      if (typeof str !== 'string') return '';
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+  </script>
+</body>
+</html>
