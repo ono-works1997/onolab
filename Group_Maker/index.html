@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>班分けメーカー | O.LAB</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans JP', sans-serif;
+    }
+    /* 表設定（子ども表示）では配慮・NGなどの裏情報を非表示 */
+    body:not(.care-mode) .care-only {
+      display: none !important;
+    }
+    /* 表設定時は印刷でも配慮メモを出さない。配慮設定時のみチェックボックスに従う */
+    body:not(.care-mode) .print-meta,
+    body.care-mode:not(.show-print-meta) .print-meta {
+      display: none !important;
+    }
+    @keyframes shufflePulse {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-2px) scale(1.01); }
+    }
+    .shuffling-card {
+      animation: shufflePulse 0.14s infinite;
+    }
+    @keyframes flipReveal {
+      0% { transform: rotateY(85deg) scale(0.97); opacity: 0.5; }
+      100% { transform: rotateY(0deg) scale(1); opacity: 1; }
+    }
+    .card-flipped {
+      animation: flipReveal 0.32s ease-out;
+    }
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background: #ffffff !important;
+      }
+      .print-card {
+        break-inside: avoid;
+        border: 2px solid #334155 !important;
+        box-shadow: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- ヘッダー -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <a href="./" class="text-xs font-bold text-slate-500 hover:text-indigo-600 bg-slate-100 hover:bg-indigo-50 px-2.5 py-1.5 rounded-lg transition shrink-0">
+          ← O.LAB
+        </a>
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="text-xl shrink-0">👥</span>
+          <h1 class="text-base sm:text-lg font-black text-slate-900 tracking-tight truncate">班分けメーカー</h1>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="mode-indicator" class="hidden sm:inline-flex items-center text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+          表設定（画面共有OK）
+        </span>
+        <button id="toggle-care-btn" onclick="toggleCareMode()" class="bg-slate-800 hover:bg-slate-900 text-white px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5">
+          <span>🔒</span>
+          <span>配慮設定</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- メインエリア -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex-1 flex flex-col lg:flex-row gap-6">
+
+    <!-- 左側：設定パネル -->
+    <aside id="teacher-panel" class="w-full lg:w-96 shrink-0 space-y-5 no-print">
+
+      <!-- 1. 班数・性別・発表方法・基本設定 -->
+      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+            <span class="w-5 h-5 rounded-md bg-indigo-100 text-indigo-700 flex items-center justify-center text-xs">1</span>
+            班数と基本設定
+          </h2>
+          <span id="student-count-badge" class="text-xs font-bold bg-slate-100 text-slate-600 px-2.5 py-0.5 rounded-full">0名</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">作成する班の数</label>
+            <select id="group-count" onchange="saveState(); renderGroups(); populateMoveSelectors();" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold focus:outline-none focus:border-indigo-500">
+              <option value="2">2班</option>
+              <option value="3">3班</option>
+              <option value="4" selected>4班</option>
+              <option value="5">5班</option>
+              <option value="6">6班</option>
+              <option value="7">7班</option>
+              <option value="8">8班</option>
+              <option value="9">9班</option>
+              <option value="10">10班</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">班名の表記</label>
+            <select id="group-label-type" onchange="saveState(); renderGroups(); populateMoveSelectors();" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold focus:outline-none focus:border-indigo-500">
+              <option value="number">1班・2班・3班…</option>
+              <option value="alpha">A班・B班・C班…</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 性別での分け方（表設定） -->
+        <div class="pt-2 border-t border-slate-100 space-y-2">
+          <label class="block text-xs font-bold text-slate-600">分け方</label>
+          <div class="grid grid-cols-3 gap-1.5 text-xs font-bold">
+            <label class="cursor-pointer">
+              <input type="radio" name="gender-mode" value="mix" checked onchange="saveState()" class="peer sr-only">
+              <div class="text-center py-2 px-1 rounded-xl border border-slate-200 text-slate-600 peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 transition">
+                男女混合<br><span class="text-[10px] font-normal opacity-80">均等配分</span>
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="gender-mode" value="separate" onchange="saveState()" class="peer sr-only">
+              <div class="text-center py-2 px-1 rounded-xl border border-slate-200 text-slate-600 peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 transition">
+                男女別<br><span class="text-[10px] font-normal opacity-80">男子班・女子班</span>
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="gender-mode" value="none" onchange="saveState()" class="peer sr-only">
+              <div class="text-center py-2 px-1 rounded-xl border border-slate-200 text-slate-600 peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 transition">
+                指定なし<br><span class="text-[10px] font-normal opacity-80">ランダム</span>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- 発表方法（表設定） -->
+        <div class="pt-2 border-t border-slate-100 space-y-2">
+          <label class="block text-xs font-bold text-slate-600">発表方法</label>
+          <div class="grid grid-cols-3 gap-1.5 text-xs font-bold">
+            <label class="cursor-pointer">
+              <input type="radio" name="reveal-mode" value="instant" checked onchange="saveState()" class="peer sr-only">
+              <div class="text-center py-2 px-1 rounded-xl border border-slate-200 text-slate-600 peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 transition">
+                一斉表示<br><span class="text-[10px] font-normal opacity-80">パッと表示</span>
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="reveal-mode" value="shuffle" onchange="saveState()" class="peer sr-only">
+              <div class="text-center py-2 px-1 rounded-xl border border-slate-200 text-slate-600 peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 transition">
+                シャッフル<br><span class="text-[10px] font-normal opacity-80">バラバラ演出</span>
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="reveal-mode" value="flip" onchange="saveState()" class="peer sr-only">
+              <div class="text-center py-2 px-1 rounded-xl border border-slate-200 text-slate-600 peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 transition">
+                カードめくり<br><span class="text-[10px] font-normal opacity-80">1班ずつ公開</span>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- 裏設定：バランス・印刷メモ -->
+        <div class="care-only pt-3 border-t border-amber-200 bg-amber-50/40 -mx-5 px-5 pb-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-black text-amber-800 tracking-wide">🔒 配慮設定（先生用）</span>
+            <span class="text-[10px] font-bold text-amber-700">表設定では非表示</span>
+          </div>
+
+          <label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+            <input type="checkbox" id="opt-balance" checked onchange="saveState()" class="rounded text-indigo-600 w-4 h-4">
+            リーダー・配慮のバランスを均等にする
+          </label>
+          <label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+            <input type="checkbox" id="opt-print-meta" onchange="saveState(); applyPrintMetaOption();" class="rounded text-indigo-600 w-4 h-4">
+            印刷時にも「★・配慮」を表示する
+          </label>
+        </div>
+      </div>
+
+      <!-- 2. 名簿登録・編集 -->
+      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+            <span class="w-5 h-5 rounded-md bg-indigo-100 text-indigo-700 flex items-center justify-center text-xs">2</span>
+            メンバー名簿
+          </h2>
+          <button onclick="openBulkModal()" class="text-xs font-bold text-indigo-600 hover:underline">
+            + 一括貼り付け
+          </button>
+        </div>
+
+        <!-- 単体追加フォーム -->
+        <div class="flex gap-1.5">
+          <input type="text" id="new-name" placeholder="氏名（例：山田 太郎）" onkeydown="if(event.key==='Enter') addStudent()" class="flex-1 min-w-0 rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-medium focus:outline-none focus:border-indigo-500">
+          <select id="new-gender" class="rounded-xl border border-slate-300 px-2 py-1.5 text-xs font-bold">
+            <option value="M">男</option>
+            <option value="F">女</option>
+            <option value="O">他</option>
+          </select>
+          <select id="new-rank" title="バランス調整用ランク" class="care-only rounded-xl border border-slate-300 px-2 py-1.5 text-xs font-bold">
+            <option value="2">標準</option>
+            <option value="3">★リーダー</option>
+            <option value="1">配慮</option>
+          </select>
+          <button onclick="addStudent()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-xl text-xs font-bold transition shrink-0">
+            追加
+          </button>
+        </div>
+
+        <!-- 生徒リスト -->
+        <div id="student-list" class="max-h-60 overflow-y-auto divide-y divide-slate-100 border border-slate-100 rounded-xl">
+          <div class="p-4 text-center text-xs text-slate-400">メンバーが登録されていません</div>
+        </div>
+        <div class="flex justify-between items-center text-[11px] text-slate-400">
+          <span class="care-only">★＝リーダー / 配慮＝分散配置対象</span>
+          <button onclick="clearAllStudents()" class="text-rose-500 hover:underline ml-auto">全消去</button>
+        </div>
+      </div>
+
+      <!-- 3. NGペア設定（配慮設定時のみ表示） -->
+      <div class="care-only bg-white p-5 rounded-2xl border border-amber-200 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+            <span class="w-5 h-5 rounded-md bg-rose-100 text-rose-700 flex items-center justify-center text-xs">3</span>
+            NGペア設定（同じ班を避ける）
+          </h2>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800">裏設定</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <select id="ng-student-1" class="flex-1 min-w-0 rounded-xl border border-slate-300 px-2 py-1.5 text-xs font-medium"><option value="">--</option></select>
+          <span class="text-xs font-bold text-slate-400">×</span>
+          <select id="ng-student-2" class="flex-1 min-w-0 rounded-xl border border-slate-300 px-2 py-1.5 text-xs font-medium"><option value="">--</option></select>
+          <button onclick="addNgPair()" class="bg-rose-600 hover:bg-rose-700 text-white px-3 py-1.5 rounded-xl text-xs font-bold transition">
+            登録
+          </button>
+        </div>
+        <div id="ng-list" class="space-y-1.5 max-h-32 overflow-y-auto"></div>
+      </div>
+
+    </aside>
+
+    <!-- 右側：班分け結果表示＆抽選実行エリア -->
+    <section class="flex-1 flex flex-col gap-4">
+
+      <!-- 操作バー -->
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3 no-print">
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="run-btn" onclick="startGroupingAnimation()" class="bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white px-5 py-2.5 rounded-xl text-sm font-black shadow-sm transition flex items-center gap-2">
+            <span>🎲</span>
+            <span>班分けを実行する</span>
+          </button>
+          <button onclick="copyGroupingText()" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-3.5 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5">
+            <span>📋</span>
+            <span>結果をコピー</span>
+          </button>
+          <button onclick="window.print()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5">
+            <span>🖨️</span>
+            <span>印刷</span>
+          </button>
+        </div>
+
+        <div id="status-message" class="text-xs font-bold text-slate-500">
+          名簿を登録して「班分けを実行する」を押してください
+        </div>
+      </div>
+
+      <!-- カードめくり操作バー（カードめくり方式で結果があるとき表示） -->
+      <div id="flip-controls-bar" class="hidden bg-indigo-50/80 border border-indigo-200 px-4 py-3 rounded-2xl flex flex-wrap items-center justify-between gap-2 no-print">
+        <div class="flex items-center gap-2 text-xs font-bold text-indigo-900">
+          <span>🃏</span>
+          <span id="flip-progress-text">カードをめくって発表しましょう</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="revealNextGroup()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-1.5 rounded-xl text-xs font-bold transition">
+            次の1班をめくる
+          </button>
+          <button onclick="revealAllGroups()" class="bg-white hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-3 py-1.5 rounded-xl text-xs font-bold transition">
+            すべてめくる
+          </button>
+          <button onclick="hideAllGroups()" class="bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 px-3 py-1.5 rounded-xl text-xs font-bold transition">
+            伏せ直す
+          </button>
+        </div>
+      </div>
+
+      <!-- 手動微調整バー（配慮設定時＆班分け結果があるとき表示） -->
+      <div id="manual-adjust-bar" class="care-only hidden bg-white p-4 rounded-2xl border border-amber-200 shadow-sm space-y-3 no-print">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-black text-slate-800">✏️ 結果の手動微調整（移動・入れ替え）</h2>
+          <span class="text-[11px] text-slate-400">調整後もNGペア条件は自動チェックされます</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+          <!-- 別の班へ移動 -->
+          <div class="flex flex-wrap items-center gap-1.5 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+            <span class="font-bold text-slate-600">移動：</span>
+            <select id="move-student-select" class="flex-1 min-w-[110px] rounded-lg border border-slate-300 bg-white px-2 py-1.5 font-medium"></select>
+            <span class="text-slate-400">→</span>
+            <select id="move-target-group" class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 font-bold"></select>
+            <button onclick="moveStudentToGroup()" class="bg-slate-800 hover:bg-slate-900 text-white px-2.5 py-1.5 rounded-lg font-bold transition">
+              移動
+            </button>
+          </div>
+
+          <!-- 2人を入替 -->
+          <div class="flex flex-wrap items-center gap-1.5 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+            <span class="font-bold text-slate-600">入替：</span>
+            <select id="swap-student-1" class="flex-1 min-w-[100px] rounded-lg border border-slate-300 bg-white px-2 py-1.5 font-medium"></select>
+            <span class="font-bold text-slate-400">⇄</span>
+            <select id="swap-student-2" class="flex-1 min-w-[100px] rounded-lg border border-slate-300 bg-white px-2 py-1.5 font-medium"></select>
+            <button onclick="swapStudents()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-2.5 py-1.5 rounded-lg font-bold transition">
+              入替
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- NGペア衝突警告バナー（配慮設定時のみ表示） -->
+      <div id="ng-warning-banner" class="care-only hidden bg-amber-50 border border-amber-300 text-amber-900 px-4 py-3 rounded-2xl text-xs font-bold space-y-1">
+        <div class="flex items-center gap-1.5 text-amber-800">
+          <span>⚠️</span>
+          <span>一部のNGペアを同じ班から外せませんでした</span>
+        </div>
+        <ul id="ng-warning-list" class="list-disc pl-5 font-medium text-amber-800 space-y-0.5"></ul>
+      </div>
+
+      <!-- 班カードグリッド -->
+      <div id="groups-container" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 flex-1 content-start"></div>
+
+    </section>
+  </main>
+
+  <!-- 一括登録モーダル -->
+  <div id="bulk-modal" class="hidden fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-black text-slate-900">名簿の一括貼り付け</h3>
+        <button onclick="closeBulkModal()" class="text-slate-400 hover:text-slate-600 font-bold">✕</button>
+      </div>
+      <p class="text-xs text-slate-500 leading-relaxed">
+        1行に1人ずつ貼り付けてください。苗字と名前の間にスペースをいれてください。<br>
+        名前の後ろにスペースやカンマで「男」「女」をつけると性別も自動判定します（例：<code class="bg-slate-100 px-1 rounded">佐藤 花子 女</code>）。
+      </p>
+      <textarea id="bulk-textarea" rows="8" placeholder="山田 太郎 男
+佐藤 花子 女
+鈴木 一郎 男" class="w-full rounded-xl border border-slate-300 p-3 text-xs font-medium focus:outline-none focus:border-indigo-500"></textarea>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeBulkModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">キャンセル</button>
+        <button onclick="importBulkStudents()" class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700">一括追加する</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let state = {
+      students: [], // { id, name, gender: 'M'|'F'|'O', rank: 1|2|3 }
+      ngPairs: [],  // [ [id1, id2], ... ]
+      groups: [],   // [ [studentObj, ...], ... ]
+      groupCount: 6,
+      groupLabelType: 'number', // 'number' | 'alpha'
+      revealMode: 'instant', // 'instant' | 'shuffle' | 'flip'
+      genderMode: 'mix', // 'mix' | 'separate' | 'none'
+      optBalance: true,
+      optPrintMeta: false,
+      isCareMode: false // false = 表設定（子ども表示）、true = 配慮設定（裏設定）
+    };
+
+    let revealedGroups = [];
+    let justFlippedIndex = -1;
+    let isShufflingNow = false;
+
+    const STORAGE_KEY = 'onolab_hanwake_v1';
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getGroupTitle(index) {
+      const alphaLabels = 'ABCDEFGHIJKLMN';
+      return state.groupLabelType === 'alpha'
+        ? `${alphaLabels[index] || (index + 1)}班`
+        : `${index + 1}班`;
+    }
+
+    function applyModeUI() {
+      document.body.classList.toggle('care-mode', Boolean(state.isCareMode));
+      document.body.classList.toggle('show-print-meta', Boolean(state.isCareMode && state.optPrintMeta));
+
+      const btn = document.getElementById('toggle-care-btn');
+      const indicator = document.getElementById('mode-indicator');
+
+      if (state.isCareMode) {
+        btn.innerHTML = '<span>👁️</span><span>表設定に戻る</span>';
+        btn.className = 'bg-amber-600 hover:bg-amber-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5';
+        indicator.textContent = '配慮設定（裏設定中）';
+        indicator.className = 'hidden sm:inline-flex items-center text-xs font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-300';
+      } else {
+        btn.innerHTML = '<span>🔒</span><span>配慮設定</span>';
+        btn.className = 'bg-slate-800 hover:bg-slate-900 text-white px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5';
+        indicator.textContent = '表設定（画面共有OK）';
+        indicator.className = 'hidden sm:inline-flex items-center text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200';
+      }
+
+      renderStudentCountBadge();
+      renderGroups();
+    }
+
+    function toggleCareMode() {
+      state.isCareMode = !state.isCareMode;
+      saveState();
+      applyModeUI();
+    }
+
+    function applyPrintMetaOption() {
+      document.body.classList.toggle('show-print-meta', Boolean(state.isCareMode && state.optPrintMeta));
+    }
+
+    function loadState() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          state = { ...state, ...parsed };
+          document.getElementById('group-count').value = state.groupCount || 6;
+          document.getElementById('group-label-type').value = state.groupLabelType || 'number';
+          document.getElementById('opt-balance').checked = state.optBalance !== false;
+          document.getElementById('opt-print-meta').checked = Boolean(state.optPrintMeta);
+
+          const reveal = state.revealMode || 'instant';
+          const revealRadio = document.querySelector(`input[name="reveal-mode"][value="${reveal}"]`);
+          if (revealRadio) revealRadio.checked = true;
+
+          const mode = state.genderMode || 'mix';
+          const radio = document.querySelector(`input[name="gender-mode"][value="${mode}"]`);
+          if (radio) radio.checked = true;
+        } catch (e) {}
+      }
+
+      const total = Math.max(state.groups.length, state.groupCount);
+      revealedGroups = Array.from({ length: total }, () => state.revealMode !== 'flip');
+
+      renderAll();
+      applyModeUI();
+    }
+
+    function saveState() {
+      state.groupCount = parseInt(document.getElementById('group-count').value, 10);
+      state.groupLabelType = document.getElementById('group-label-type').value;
+      const checkedReveal = document.querySelector('input[name="reveal-mode"]:checked');
+      state.revealMode = checkedReveal ? checkedReveal.value : 'instant';
+      const checkedRadio = document.querySelector('input[name="gender-mode"]:checked');
+      state.genderMode = checkedRadio ? checkedRadio.value : 'mix';
+      state.optBalance = document.getElementById('opt-balance').checked;
+      state.optPrintMeta = document.getElementById('opt-print-meta').checked;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      renderStudentCountBadge();
+    }
+
+    function renderStudentCountBadge() {
+      const badge = document.getElementById('student-count-badge');
+      badge.textContent = `${state.students.length}名`;
+    }
+
+    function addStudent() {
+      const nameInput = document.getElementById('new-name');
+      const name = nameInput.value.trim();
+      if (!name) return;
+      const gender = document.getElementById('new-gender').value;
+      const rank = state.isCareMode ? parseInt(document.getElementById('new-rank').value, 10) : 2;
+
+      state.students.push({
+        id: 's_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        name,
+        gender,
+        rank
+      });
+      nameInput.value = '';
+      saveState();
+      renderAll();
+      applyModeUI();
+    }
+
+    function removeStudent(id) {
+      state.students = state.students.filter(s => s.id !== id);
+      state.ngPairs = state.ngPairs.filter(pair => !pair.includes(id));
+      state.groups = state.groups.map(g => g.filter(s => s.id !== id));
+      saveState();
+      renderAll();
+      applyModeUI();
+    }
+
+    function clearAllStudents() {
+      if (!confirm('登録されている名簿とNGペアをすべて削除しますか？')) return;
+      state.students = [];
+      state.ngPairs = [];
+      state.groups = [];
+      revealedGroups = [];
+      saveState();
+      renderAll();
+      applyModeUI();
+    }
+
+    function openBulkModal() {
+      document.getElementById('bulk-modal').classList.remove('hidden');
+    }
+
+    function closeBulkModal() {
+      document.getElementById('bulk-modal').classList.add('hidden');
+    }
+
+    function importBulkStudents() {
+      const text = document.getElementById('bulk-textarea').value;
+      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      lines.forEach((line, idx) => {
+        let gender = 'O';
+        let cleanName = line;
+        if (/[\s,、\t]+(男|男子|M)$/i.test(line)) {
+          gender = 'M';
+          cleanName = line.replace(/[\s,、\t]+(男|男子|M)$/i, '').trim();
+        } else if (/[\s,、\t]+(女|女子|F)$/i.test(line)) {
+          gender = 'F';
+          cleanName = line.replace(/[\s,、\t]+(女|女子|F)$/i, '').trim();
+        }
+        if (cleanName) {
+          state.students.push({
+            id: 's_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 5),
+            name: cleanName,
+            gender,
+            rank: 2
+          });
+        }
+      });
+      document.getElementById('bulk-textarea').value = '';
+      closeBulkModal();
+      saveState();
+      renderAll();
+      applyModeUI();
+    }
+
+    function addNgPair() {
+      const id1 = document.getElementById('ng-student-1').value;
+      const id2 = document.getElementById('ng-student-2').value;
+      if (!id1 || !id2 || id1 === id2) return;
+      const exists = state.ngPairs.some(p => (p[0] === id1 && p[1] === id2) || (p[0] === id2 && p[1] === id1));
+      if (!exists) {
+        state.ngPairs.push([id1, id2]);
+        saveState();
+        renderNgList();
+        renderNgWarnings();
+      }
+    }
+
+    function removeNgPair(index) {
+      state.ngPairs.splice(index, 1);
+      saveState();
+      renderNgList();
+      renderNgWarnings();
+    }
+
+    function distributeSubgroup(subStudents, subGroupCount, isMixGender) {
+      if (subGroupCount <= 0) return [];
+      if (subStudents.length === 0) return Array.from({ length: subGroupCount }, () => []);
+
+      let best = null;
+      let bestScore = Infinity;
+
+      for (let attempt = 0; attempt < 400; attempt++) {
+        const shuffled = [...subStudents].sort(() => Math.random() - 0.5);
+
+        if (isMixGender) {
+          shuffled.sort((a, b) => a.gender.localeCompare(b.gender));
+        }
+        if (state.optBalance) {
+          shuffled.sort((a, b) => {
+            if (isMixGender && a.gender !== b.gender) return a.gender.localeCompare(b.gender);
+            return b.rank - a.rank;
+          });
+        }
+
+        const groups = Array.from({ length: subGroupCount }, () => []);
+        const offset = Math.floor(Math.random() * subGroupCount);
+        shuffled.forEach((st, idx) => {
+          const cycle = Math.floor(idx / subGroupCount);
+          const pos = cycle % 2 === 0 ? (idx % subGroupCount) : (subGroupCount - 1 - (idx % subGroupCount));
+          groups[(pos + offset) % subGroupCount].push(st);
+        });
+
+        let penalty = 0;
+
+        groups.forEach(g => {
+          const ids = new Set(g.map(s => s.id));
+          state.ngPairs.forEach(([a, b]) => {
+            if (ids.has(a) && ids.has(b)) penalty += 10000;
+          });
+        });
+
+        if (isMixGender) {
+          const mCounts = groups.map(g => g.filter(s => s.gender === 'M').length);
+          const fCounts = groups.map(g => g.filter(s => s.gender === 'F').length);
+          penalty += (Math.max(...mCounts) - Math.min(...mCounts)) * 50;
+          penalty += (Math.max(...fCounts) - Math.min(...fCounts)) * 50;
+        }
+
+        if (state.optBalance) {
+          const rankSums = groups.map(g => g.reduce((acc, s) => acc + s.rank, 0));
+          penalty += (Math.max(...rankSums) - Math.min(...rankSums)) * 30;
+        }
+
+        if (penalty < bestScore) {
+          bestScore = penalty;
+          best = groups;
+          if (penalty === 0) break;
+        }
+      }
+
+      return best.map(g => g.sort(() => Math.random() - 0.5));
+    }
+
+    function computeBestGroups() {
+      const k = state.groupCount;
+      const students = [...state.students];
+      if (students.length === 0) return [];
+
+      if (state.genderMode === 'separate') {
+        const males = students.filter(s => s.gender === 'M');
+        const females = students.filter(s => s.gender === 'F');
+        const others = students.filter(s => s.gender === 'O');
+
+        const total = students.length;
+        let mGroupsCount = 0;
+        let fGroupsCount = 0;
+
+        if (males.length > 0 && females.length > 0 && k >= 2) {
+          mGroupsCount = Math.max(1, Math.min(k - 1, Math.round(k * (males.length / total))));
+          fGroupsCount = k - mGroupsCount;
+        } else if (males.length > 0) {
+          mGroupsCount = k;
+        } else {
+          fGroupsCount = k;
+        }
+
+        const mGroups = distributeSubgroup(males, mGroupsCount, false);
+        const fGroups = distributeSubgroup(females, fGroupsCount, false);
+        const combined = [...mGroups, ...fGroups];
+
+        others.forEach(st => {
+          combined.sort((a, b) => a.length - b.length);
+          combined[0].push(st);
+        });
+
+        return combined;
+      }
+
+      return distributeSubgroup(students, k, state.genderMode === 'mix');
+    }
+
+    function finishGrouping(finalGroups) {
+      state.groups = finalGroups;
+      const total = Math.max(state.groups.length, state.groupCount);
+      justFlippedIndex = -1;
+
+      if (state.revealMode === 'flip') {
+        revealedGroups = Array.from({ length: total }, () => false);
+        document.getElementById('status-message').textContent = '🃏 カードをクリックするか「次の1班をめくる」を押してください';
+      } else {
+        revealedGroups = Array.from({ length: total }, () => true);
+        document.getElementById('status-message').textContent = '✅ 班分けが完了しました！';
+      }
+
+      saveState();
+      renderGroups();
+      populateMoveSelectors();
+      renderNgWarnings();
+      renderFlipControls();
+    }
+
+    function startGroupingAnimation() {
+      if (state.students.length === 0) {
+        alert('先に名簿を登録してください。');
+        return;
+      }
+      saveState();
+
+      const finalGroups = computeBestGroups();
+      const btn = document.getElementById('run-btn');
+      const status = document.getElementById('status-message');
+
+      if (state.revealMode === 'instant') {
+        finishGrouping(finalGroups);
+        return;
+      }
+
+      btn.disabled = true;
+      isShufflingNow = true;
+      const isShuffleMode = state.revealMode === 'shuffle';
+      const maxTicks = isShuffleMode ? 18 : 10;
+      const intervalMs = isShuffleMode ? 65 : 70;
+      status.textContent = isShuffleMode ? '🔀 シャッフル中...' : '🎲 抽選中...';
+
+      const total = Math.max(finalGroups.length, state.groupCount);
+      revealedGroups = Array.from({ length: total }, () => true);
+
+      let ticks = 0;
+      const interval = setInterval(() => {
+        ticks++;
+        const tempShuffled = [...state.students].sort(() => Math.random() - 0.5);
+        const tempGroups = Array.from({ length: state.groupCount }, () => []);
+        tempShuffled.forEach((s, i) => tempGroups[i % state.groupCount].push(s));
+        state.groups = tempGroups;
+        renderGroups();
+
+        if (ticks >= maxTicks) {
+          clearInterval(interval);
+          isShufflingNow = false;
+          finishGrouping(finalGroups);
+          btn.disabled = false;
+        }
+      }, intervalMs);
+    }
+
+    function flipGroupCard(index) {
+      if (state.revealMode !== 'flip' || isShufflingNow) return;
+      const total = Math.max(state.groups.length, state.groupCount);
+      if (revealedGroups.length !== total) {
+        revealedGroups = Array.from({ length: total }, (_, i) => Boolean(revealedGroups[i]));
+      }
+      revealedGroups[index] = !revealedGroups[index];
+      justFlippedIndex = revealedGroups[index] ? index : -1;
+      renderGroups();
+      renderFlipControls();
+    }
+
+    function revealNextGroup() {
+      const total = Math.max(state.groups.length, state.groupCount);
+      if (revealedGroups.length !== total) {
+        revealedGroups = Array.from({ length: total }, (_, i) => Boolean(revealedGroups[i]));
+      }
+      const nextIdx = revealedGroups.findIndex(v => !v);
+      if (nextIdx === -1) return;
+      revealedGroups[nextIdx] = true;
+      justFlippedIndex = nextIdx;
+      renderGroups();
+      renderFlipControls();
+    }
+
+    function revealAllGroups() {
+      const total = Math.max(state.groups.length, state.groupCount);
+      revealedGroups = Array.from({ length: total }, () => true);
+      justFlippedIndex = -1;
+      renderGroups();
+      renderFlipControls();
+    }
+
+    function hideAllGroups() {
+      const total = Math.max(state.groups.length, state.groupCount);
+      revealedGroups = Array.from({ length: total }, () => false);
+      justFlippedIndex = -1;
+      renderGroups();
+      renderFlipControls();
+    }
+
+    function renderFlipControls() {
+      const bar = document.getElementById('flip-controls-bar');
+      const progressText = document.getElementById('flip-progress-text');
+      const hasMembers = state.groups.some(g => g.length > 0);
+
+      if (state.revealMode !== 'flip' || !hasMembers || isShufflingNow) {
+        bar.classList.add('hidden');
+        return;
+      }
+
+      bar.classList.remove('hidden');
+      const total = Math.max(state.groups.length, state.groupCount);
+      const openCount = revealedGroups.slice(0, total).filter(Boolean).length;
+      progressText.textContent = `カードめくり発表（${openCount} / ${total} 班オープン済・カードをタップでもめくれます）`;
+    }
+
+    function moveStudentToGroup() {
+      const studentId = document.getElementById('move-student-select').value;
+      const targetGroupIdx = parseInt(document.getElementById('move-target-group').value, 10);
+      if (!studentId || Number.isNaN(targetGroupIdx)) return;
+
+      while (state.groups.length <= targetGroupIdx) {
+        state.groups.push([]);
+      }
+
+      let movedStudent = null;
+      state.groups = state.groups.map(group => {
+        const nextGroup = [];
+        group.forEach(member => {
+          if (member.id === studentId) {
+            movedStudent = member;
+          } else {
+            nextGroup.push(member);
+          }
+        });
+        return nextGroup;
+      });
+
+      if (movedStudent) {
+        state.groups[targetGroupIdx].push(movedStudent);
+        saveState();
+        renderGroups();
+        populateMoveSelectors();
+        renderNgWarnings();
+        document.getElementById('status-message').textContent = `✏️ ${movedStudent.name} さんを ${getGroupTitle(targetGroupIdx)} に移動しました`;
+      }
+    }
+
+    function swapStudents() {
+      const id1 = document.getElementById('swap-student-1').value;
+      const id2 = document.getElementById('swap-student-2').value;
+      if (!id1 || !id2 || id1 === id2) return;
+
+      let pos1 = null;
+      let pos2 = null;
+
+      state.groups.forEach((group, gIdx) => {
+        group.forEach((member, mIdx) => {
+          if (member.id === id1) pos1 = { gIdx, mIdx };
+          if (member.id === id2) pos2 = { gIdx, mIdx };
+        });
+      });
+
+      if (pos1 && pos2) {
+        const s1 = state.groups[pos1.gIdx][pos1.mIdx];
+        const s2 = state.groups[pos2.gIdx][pos2.mIdx];
+        state.groups[pos1.gIdx][pos1.mIdx] = s2;
+        state.groups[pos2.gIdx][pos2.mIdx] = s1;
+        saveState();
+        renderGroups();
+        populateMoveSelectors();
+        renderNgWarnings();
+        document.getElementById('status-message').textContent = `⇄ ${s1.name} さんと ${s2.name} さんを入れ替えました`;
+      }
+    }
+
+    function populateMoveSelectors() {
+      const bar = document.getElementById('manual-adjust-bar');
+      const hasMembers = state.groups.some(g => g.length > 0);
+      if (!hasMembers) {
+        bar.classList.add('hidden');
+        return;
+      }
+      bar.classList.remove('hidden');
+
+      const assignedStudents = [];
+      state.groups.forEach((group, gIdx) => {
+        group.forEach(member => {
+          assignedStudents.push({ member, gIdx });
+        });
+      });
+
+      const moveStudentSel = document.getElementById('move-student-select');
+      const prevMoveStudent = moveStudentSel.value;
+      moveStudentSel.innerHTML = assignedStudents
+        .map(({ member, gIdx }) => `<option value="${escapeHtml(member.id)}">${escapeHtml(member.name)}（${escapeHtml(getGroupTitle(gIdx))}）</option>`)
+        .join('');
+      if (prevMoveStudent && assignedStudents.some(x => x.member.id === prevMoveStudent)) {
+        moveStudentSel.value = prevMoveStudent;
+      }
+
+      const moveTargetSel = document.getElementById('move-target-group');
+      const prevTargetGroup = moveTargetSel.value;
+      const totalGroups = Math.max(state.groups.length, state.groupCount);
+      moveTargetSel.innerHTML = Array.from({ length: totalGroups }, (_, i) =>
+        `<option value="${i}">${escapeHtml(getGroupTitle(i))}</option>`
+      ).join('');
+      if (prevTargetGroup !== '' && parseInt(prevTargetGroup, 10) < totalGroups) {
+        moveTargetSel.value = prevTargetGroup;
+      }
+
+      const swap1 = document.getElementById('swap-student-1');
+      const swap2 = document.getElementById('swap-student-2');
+      const prevSwap1 = swap1.value;
+      const prevSwap2 = swap2.value;
+      const swapOptions = assignedStudents
+        .map(({ member, gIdx }) => `<option value="${escapeHtml(member.id)}">${escapeHtml(member.name)}（${escapeHtml(getGroupTitle(gIdx))}）</option>`)
+        .join('');
+      swap1.innerHTML = swapOptions;
+      swap2.innerHTML = swapOptions;
+
+      if (prevSwap1 && assignedStudents.some(x => x.member.id === prevSwap1)) {
+        swap1.value = prevSwap1;
+      }
+      if (prevSwap2 && assignedStudents.some(x => x.member.id === prevSwap2)) {
+        swap2.value = prevSwap2;
+      } else if (assignedStudents.length > 1) {
+        swap2.selectedIndex = 1;
+      }
+    }
+
+    function renderNgWarnings() {
+      const banner = document.getElementById('ng-warning-banner');
+      const list = document.getElementById('ng-warning-list');
+      const conflicts = [];
+
+      state.groups.forEach((group, gIdx) => {
+        const idsInGroup = new Set(group.map(s => s.id));
+        state.ngPairs.forEach(([idA, idB]) => {
+          if (idsInGroup.has(idA) && idsInGroup.has(idB)) {
+            const sA = state.students.find(s => s.id === idA);
+            const sB = state.students.find(s => s.id === idB);
+            if (sA && sB) {
+              conflicts.push(`${getGroupTitle(gIdx)}：${sA.name} × ${sB.name}`);
+            }
+          }
+        });
+      });
+
+      if (conflicts.length === 0) {
+        banner.classList.add('hidden');
+        list.innerHTML = '';
+        return;
+      }
+
+      banner.classList.remove('hidden');
+      list.innerHTML = conflicts.map(c => `<li>${escapeHtml(c)}</li>`).join('');
+    }
+
+    function copyGroupingText() {
+      const hasMembers = state.groups.some(g => g.length > 0);
+      if (!hasMembers) {
+        alert('先に班分けを実行してください。');
+        return;
+      }
+
+      const lines = [];
+      const count = Math.max(state.groups.length, state.groupCount);
+      for (let i = 0; i < count; i++) {
+        const members = state.groups[i] || [];
+        lines.push(`【${getGroupTitle(i)}（${members.length}名）】`);
+        if (members.length === 0) {
+          lines.push('（なし）');
+        } else {
+          members.forEach((m, idx) => {
+            lines.push(`${idx + 1}. ${m.name}`);
+          });
+        }
+        lines.push('');
+      }
+
+      const textToCopy = lines.join('\n').trim();
+      navigator.clipboard.writeText(textToCopy).then(() => {
+        document.getElementById('status-message').textContent = '📋 班分け結果をクリップボードにコピーしました！';
+      }).catch(() => {
+        alert('コピーに失敗しました。ブラウザの権限をご確認ください。');
+      });
+    }
+
+    function renderAll() {
+      renderStudentCountBadge();
+      renderStudentList();
+      renderNgList();
+      renderGroups();
+      populateMoveSelectors();
+      renderNgWarnings();
+      renderFlipControls();
+    }
+
+    function renderStudentList() {
+      const list = document.getElementById('student-list');
+      list.innerHTML = '';
+      if (state.students.length === 0) {
+        list.innerHTML = '<div class="p-4 text-center text-xs text-slate-400">メンバーが登録されていません</div>';
+      } else {
+        state.students.forEach(s => {
+          const rankBadge = s.rank === 3
+            ? '<span class="care-only text-[10px] font-bold text-amber-600">★</span>'
+            : s.rank === 1
+            ? '<span class="care-only text-[10px] font-bold text-purple-600">配慮</span>'
+            : '';
+
+          const row = document.createElement('div');
+          row.className = 'px-3 py-2 flex items-center justify-between text-xs hover:bg-slate-50';
+          row.innerHTML = `
+            <div class="flex items-center gap-2 truncate">
+              <span class="font-bold text-slate-800 truncate">${escapeHtml(s.name)}</span>
+              ${rankBadge}
+            </div>
+            <button onclick="removeStudent('${escapeHtml(s.id)}')" class="text-slate-400 hover:text-rose-600 px-1 font-bold">✕</button>
+          `;
+          list.appendChild(row);
+        });
+      }
+
+      const sel1 = document.getElementById('ng-student-1');
+      const sel2 = document.getElementById('ng-student-2');
+      const options = state.students.map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)}</option>`).join('');
+      sel1.innerHTML = options || '<option value="">--</option>';
+      sel2.innerHTML = options || '<option value="">--</option>';
+      if (state.students.length > 1) sel2.selectedIndex = 1;
+    }
+
+    function renderNgList() {
+      const ngList = document.getElementById('ng-list');
+      ngList.innerHTML = '';
+      state.ngPairs.forEach((pair, idx) => {
+        const s1 = state.students.find(s => s.id === pair[0]);
+        const s2 = state.students.find(s => s.id === pair[1]);
+        if (!s1 || !s2) return;
+        const item = document.createElement('div');
+        item.className = 'flex items-center justify-between bg-rose-50/70 border border-rose-100 px-2.5 py-1 rounded-lg text-xs';
+        item.innerHTML = `
+          <span class="font-bold text-rose-800">${escapeHtml(s1.name)} × ${escapeHtml(s2.name)}</span>
+          <button onclick="removeNgPair(${idx})" class="text-rose-400 hover:text-rose-700 font-bold">✕</button>
+        `;
+        ngList.appendChild(item);
+      });
+    }
+
+    function renderGroups() {
+      const container = document.getElementById('groups-container');
+      container.innerHTML = '';
+      const count = Math.max(state.groups.length, state.groupCount);
+      const hasAnyMembers = state.groups.some(g => g.length > 0);
+
+      for (let i = 0; i < count; i++) {
+        const members = state.groups[i] || [];
+        const groupTitle = getGroupTitle(i);
+        const isFlipHidden = state.revealMode === 'flip' && hasAnyMembers && !isShufflingNow && !revealedGroups[i];
+        const flipAnimClass = justFlippedIndex === i ? 'card-flipped' : '';
+        const shuffleAnimClass = isShufflingNow && state.revealMode === 'shuffle' ? 'shuffling-card' : '';
+
+        let groupTag = '';
+        if (!isFlipHidden && state.genderMode === 'separate' && members.length > 0) {
+          const allM = members.every(m => m.gender === 'M');
+          const allF = members.every(m => m.gender === 'F');
+          if (allM) groupTag = '<span class="text-[10px] font-bold bg-sky-500/30 text-sky-200 px-2 py-0.5 rounded">男子班</span>';
+          else if (allF) groupTag = '<span class="text-[10px] font-bold bg-rose-500/30 text-rose-200 px-2 py-0.5 rounded">女子班</span>';
+        }
+
+        const card = document.createElement('div');
+        card.className = `print-card bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col ${flipAnimClass} ${shuffleAnimClass}`;
+
+        if (isFlipHidden) {
+          card.innerHTML = `
+            <div class="bg-indigo-900 text-white px-4 py-2.5 flex items-center justify-between">
+              <span class="font-black text-base tracking-wide">${escapeHtml(groupTitle)}</span>
+              <span class="text-xs font-bold bg-white/15 px-2.5 py-0.5 rounded-full">？名</span>
+            </div>
+            <button type="button" onclick="flipGroupCard(${i})" class="flex-1 min-h-[140px] bg-gradient-to-br from-indigo-50 to-slate-100 hover:from-indigo-100 hover:to-indigo-50 p-6 flex flex-col items-center justify-center gap-2 text-center transition cursor-pointer">
+              <span class="text-3xl font-black text-indigo-600">？</span>
+              <span class="text-xs font-bold text-indigo-900">タップしてカードをめくる</span>
+              <span class="text-[11px] text-slate-500">${escapeHtml(groupTitle)}のメンバー</span>
+            </button>
+          `;
+          container.appendChild(card);
+          continue;
+        }
+
+        const memberHtml = members.length === 0
+          ? '<div class="py-8 text-center text-xs text-slate-300">未割り当て</div>'
+          : members.map((m, idx) => {
+              const metaInfo = `<div class="print-meta care-only flex items-center gap-1">
+                ${m.rank === 3 ? '<span class="text-[10px] text-amber-500 font-bold">★</span>' : ''}
+                ${m.rank === 1 ? '<span class="text-[10px] text-purple-500 font-bold">配慮</span>' : ''}
+              </div>`;
+
+              return `
+                <div class="px-4 py-2.5 flex items-center justify-between border-b border-slate-100 last:border-b-0">
+                  <div class="flex items-center gap-2.5">
+                    <span class="w-5 h-5 rounded-full bg-slate-100 text-slate-500 text-[11px] font-bold flex items-center justify-center">${idx + 1}</span>
+                    <span class="text-sm sm:text-base font-bold text-slate-900">${escapeHtml(m.name)}</span>
+                  </div>
+                  ${metaInfo}
+                </div>
+              `;
+            }).join('');
+
+        const flipBadge = state.revealMode === 'flip' && hasAnyMembers && !isShufflingNow
+          ? `<button type="button" onclick="flipGroupCard(${i})" class="no-print text-[10px] font-bold bg-white/15 hover:bg-white/25 px-2 py-0.5 rounded transition">伏せる</button>`
+          : '';
+
+        card.innerHTML = `
+          <div class="bg-slate-800 text-white px-4 py-2.5 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="font-black text-base tracking-wide">${escapeHtml(groupTitle)}</span>
+              ${groupTag}
+            </div>
+            <div class="flex items-center gap-1.5">
+              ${flipBadge}
+              <span class="text-xs font-bold bg-white/15 px-2.5 py-0.5 rounded-full">${members.length}名</span>
+            </div>
+          </div>
+          <div class="divide-y divide-slate-100 flex-1">
+            ${memberHtml}
+          </div>
+        `;
+        container.appendChild(card);
+      }
+    }
+
+    loadState();
+  </script>
+</body>
+</html>
