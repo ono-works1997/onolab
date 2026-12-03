@@ -4,7 +4,19 @@
   <meta charset="UTF-8">
   <meta name="google-site-verification" content="KYu0MkEcKIK6VkjZEK-bmCtxCA_059QYzsZcXDZsT6Y" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>O.LAB | Web Apps & Tools Portfolio</title>
+  <title>O.LAB（オーラボ）｜ブラウザで使える便利ツール・ミニゲーム集</title>
+  <meta name="description" content="O.LABは、ブラウザだけで動く自作の便利ツールやミニゲームを公開している個人ポートフォリオサイトです。席替え支援アプリ、ルーレット、マインスイーパーなどを掲載しています。">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "O.LAB",
+    "alternateName": ["オーラボ", "O.LAB Web Apps & Tools Portfolio"],
+    "url": "https://ono-works1997.github.io/onolab/"
+  }
+  </script>
+
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -28,7 +40,7 @@
         </div>
         <div>
           <h1 class="text-xl font-black tracking-tight text-slate-900 leading-none">O.LAB</h1>
-          <p class="text-[11px] text-slate-500 font-medium mt-0.5">Web Apps & Tools Collection</p>
+          <p class="text-[11px] text-slate-500 font-medium mt-0.5">ブラウザ便利ツール・ミニゲーム集</p>
         </div>
       </div>
 
@@ -44,8 +56,11 @@
   <!-- メインコンテンツ -->
   <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10 flex-1">
     <div class="mb-7">
-      <h2 class="text-lg sm:text-xl font-bold text-slate-900">公開アプリ一覧</h2>
-      <p class="text-sm text-slate-500 mt-1">ブラウザですぐに動かせる自作Webアプリ・ツールのポートフォリオ<br>ブラウザのみで動作するシンプルなツールを作成して集めています。</p>
+      <h2 class="text-lg sm:text-xl font-bold text-slate-900">公開中のWebアプリ・ツール一覧</h2>
+      <p class="text-sm text-slate-500 mt-1 leading-relaxed">
+        インストール不要、ブラウザですぐに動かせる自作Webアプリ・便利ツールのポートフォリオです。<br>
+        日常や活動で使えるツールから気軽に遊べるミニゲームまで、ブラウザ上で完結するアプリを集めています。
+      </p>
     </div>
 
     <!-- アプリカード一覧（JavaScriptで自動生成） -->
@@ -74,7 +89,7 @@
       },
       {
         title: "コントロールーレット",
-        description: "裏設定でイカサマ可能なルーレット",
+        description: "裏設定で確率や当選を調整できるルーレットWebアプリ。イベントや抽選の演出に。",
         url: "./roulette/",
         image: "./image/roulette.png.png",
         fallbackIcon: "🎯",
@@ -92,6 +107,17 @@
         tag: "公開中",
         tagColor: "bg-emerald-50 text-emerald-700 border-emerald-200"
       }
+      // 班分けメーカーを追加する場合は以下のように追加：
+      // ,{
+      //   title: "配慮対応・班分けメーカー",
+      //   description: "男女混合・男女別やカードめくり・シャッフル発表に対応した班分け・グループ分けツール。印刷や結果コピーにも対応。",
+      //   url: "./group-maker.html",
+      //   image: "./image/group-maker.png",
+      //   fallbackIcon: "👥",
+      //   category: "便利ツール",
+      //   tag: "公開中",
+      //   tagColor: "bg-emerald-50 text-emerald-700 border-emerald-200"
+      // }
     ];
 
     const grid = document.getElementById("app-grid");
@@ -111,7 +137,6 @@
             : "hover:shadow-md hover:border-indigo-300 hover:-translate-y-0.5"
         }`;
 
-        // サムネイル部分（画像があれば表示、なければフォールバックアイコン表示）
         const thumbHtml = app.image
           ? `<div class="aspect-video bg-slate-100 relative overflow-hidden border-b border-slate-100">
                <img src="${app.image}" alt="${app.title}"
@@ -154,7 +179,6 @@
       });
     }
 
-    // フィルターボタン切り替え
     document.querySelectorAll(".filter-btn").forEach(btn => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".filter-btn").forEach(b => {
