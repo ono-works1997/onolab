@@ -2,6 +2,7 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
+  <meta name="robots" content="noindex">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>班分けメーカー | O.LAB</title>
   <script src="https://cdn.tailwindcss.com"></script>
@@ -12,7 +13,7 @@
     body {
       font-family: 'Noto Sans JP', sans-serif;
     }
-    /* 表設定（子ども表示）では配慮・NGなどの裏情報を非表示 */
+    /* 表設定（子ども表示）では配慮・NG・合わせたいペアなどの裏情報を非表示 */
     body:not(.care-mode) .care-only {
       display: none !important;
     }
@@ -95,21 +96,11 @@
 
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">作成する班の数</label>
-            <select id="group-count" onchange="saveState(); renderGroups(); populateMoveSelectors();" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold focus:outline-none focus:border-indigo-500">
-              <option value="2">2班</option>
-              <option value="3">3班</option>
-              <option value="4" selected>4班</option>
-              <option value="5">5班</option>
-              <option value="6">6班</option>
-              <option value="7">7班</option>
-              <option value="8">8班</option>
-              <option value="9">9班</option>
-              <option value="10">10班</option>
-            </select>
+            <label for="group-count" class="block text-xs font-bold text-slate-600 mb-1">作成する班の数（上限なし）</label>
+            <input type="number" id="group-count" min="1" step="1" value="4" onchange="handleGroupCountChange()" oninput="handleGroupCountChange(true)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold focus:outline-none focus:border-indigo-500">
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">班名の表記</label>
+            <label for="group-label-type" class="block text-xs font-bold text-slate-600 mb-1">班名の表記</label>
             <select id="group-label-type" onchange="saveState(); renderGroups(); populateMoveSelectors();" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold focus:outline-none focus:border-indigo-500">
               <option value="number">1班・2班・3班…</option>
               <option value="alpha">A班・B班・C班…</option>
@@ -225,11 +216,31 @@
         </div>
       </div>
 
-      <!-- 3. NGペア設定（配慮設定時のみ表示） -->
+      <!-- 3. 合わせたい組み合わせ（配慮設定時のみ表示） -->
+      <div class="care-only bg-white p-5 rounded-2xl border border-sky-200 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+            <span class="w-5 h-5 rounded-md bg-sky-100 text-sky-700 flex items-center justify-center text-xs">3</span>
+            合わせたい組み合わせ（同じ班にする）
+          </h2>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-sky-100 text-sky-800">裏設定</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <select id="ok-student-1" class="flex-1 min-w-0 rounded-xl border border-slate-300 px-2 py-1.5 text-xs font-medium"><option value="">--</option></select>
+          <span class="text-xs font-bold text-sky-500">＋</span>
+          <select id="ok-student-2" class="flex-1 min-w-0 rounded-xl border border-slate-300 px-2 py-1.5 text-xs font-medium"><option value="">--</option></select>
+          <button onclick="addOkPair()" class="bg-sky-600 hover:bg-sky-700 text-white px-3 py-1.5 rounded-xl text-xs font-bold transition">
+            登録
+          </button>
+        </div>
+        <div id="ok-list" class="space-y-1.5 max-h-32 overflow-y-auto"></div>
+      </div>
+
+      <!-- 4. NGペア設定（配慮設定時のみ表示） -->
       <div class="care-only bg-white p-5 rounded-2xl border border-amber-200 shadow-sm space-y-3">
         <div class="flex items-center justify-between">
           <h2 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-            <span class="w-5 h-5 rounded-md bg-rose-100 text-rose-700 flex items-center justify-center text-xs">3</span>
+            <span class="w-5 h-5 rounded-md bg-rose-100 text-rose-700 flex items-center justify-center text-xs">4</span>
             NGペア設定（同じ班を避ける）
           </h2>
           <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800">裏設定</span>
@@ -295,7 +306,7 @@
       <div id="manual-adjust-bar" class="care-only hidden bg-white p-4 rounded-2xl border border-amber-200 shadow-sm space-y-3 no-print">
         <div class="flex items-center justify-between">
           <h2 class="text-xs font-black text-slate-800">✏️ 結果の手動微調整（移動・入れ替え）</h2>
-          <span class="text-[11px] text-slate-400">調整後もNGペア条件は自動チェックされます</span>
+          <span class="text-[11px] text-slate-400">調整後も組み合わせ条件は自動チェックされます</span>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
@@ -323,13 +334,13 @@
         </div>
       </div>
 
-      <!-- NGペア衝突警告バナー（配慮設定時のみ表示） -->
-      <div id="ng-warning-banner" class="care-only hidden bg-amber-50 border border-amber-300 text-amber-900 px-4 py-3 rounded-2xl text-xs font-bold space-y-1">
+      <!-- ペア条件の警告バナー（配慮設定時のみ表示） -->
+      <div id="pair-warning-banner" class="care-only hidden bg-amber-50 border border-amber-300 text-amber-900 px-4 py-3 rounded-2xl text-xs font-bold space-y-1">
         <div class="flex items-center gap-1.5 text-amber-800">
           <span>⚠️</span>
-          <span>一部のNGペアを同じ班から外せませんでした</span>
+          <span>一部の組み合わせ条件を完全に満たせませんでした</span>
         </div>
-        <ul id="ng-warning-list" class="list-disc pl-5 font-medium text-amber-800 space-y-0.5"></ul>
+        <ul id="pair-warning-list" class="list-disc pl-5 font-medium text-amber-800 space-y-0.5"></ul>
       </div>
 
       <!-- 班カードグリッド -->
@@ -362,9 +373,10 @@
   <script>
     let state = {
       students: [], // { id, name, gender: 'M'|'F'|'O', rank: 1|2|3 }
-      ngPairs: [],  // [ [id1, id2], ... ]
+      okPairs: [],  // [ [id1, id2], ... ] 合わせたい組み合わせ
+      ngPairs: [],  // [ [id1, id2], ... ] 避けたい組み合わせ
       groups: [],   // [ [studentObj, ...], ... ]
-      groupCount: 6,
+      groupCount: 4,
       groupLabelType: 'number', // 'number' | 'alpha'
       revealMode: 'instant', // 'instant' | 'shuffle' | 'flip'
       genderMode: 'mix', // 'mix' | 'separate' | 'none'
@@ -388,11 +400,53 @@
         .replace(/'/g, '&#39;');
     }
 
+    function getAlphaLabel(index) {
+      const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+      if (index < letters.length) return letters[index];
+      let n = index;
+      let label = '';
+      while (n >= 0) {
+        label = letters[n % 26] + label;
+        n = Math.floor(n / 26) - 1;
+      }
+      return label;
+    }
+
     function getGroupTitle(index) {
-      const alphaLabels = 'ABCDEFGHIJKLMN';
       return state.groupLabelType === 'alpha'
-        ? `${alphaLabels[index] || (index + 1)}班`
+        ? `${getAlphaLabel(index)}班`
         : `${index + 1}班`;
+    }
+
+    function sanitizeGroupCount(rawVal, fallback = 4) {
+      const parsed = parseInt(rawVal, 10);
+      if (Number.isNaN(parsed) || parsed < 1) return fallback;
+      return parsed;
+    }
+
+    function handleGroupCountChange(isTyping = false) {
+      const input = document.getElementById('group-count');
+      const parsed = parseInt(input.value, 10);
+      if (isTyping && (input.value === '' || Number.isNaN(parsed) || parsed < 1)) {
+        return;
+      }
+      const validCount = sanitizeGroupCount(input.value, 1);
+      input.value = validCount;
+      state.groupCount = validCount;
+
+      const total = Math.max(state.groups.length, state.groupCount);
+      if (revealedGroups.length < total) {
+        const defaultOpen = state.revealMode !== 'flip';
+        while (revealedGroups.length < total) {
+          revealedGroups.push(defaultOpen);
+        }
+      }
+
+      saveState();
+      renderGroups();
+      populateMoveSelectors();
+      renderPairWarnings();
+      renderFlipControls();
     }
 
     function applyModeUI() {
@@ -434,7 +488,11 @@
         try {
           const parsed = JSON.parse(saved);
           state = { ...state, ...parsed };
-          document.getElementById('group-count').value = state.groupCount || 6;
+          state.groupCount = sanitizeGroupCount(state.groupCount, 4);
+          state.okPairs = Array.isArray(state.okPairs) ? state.okPairs : [];
+          state.ngPairs = Array.isArray(state.ngPairs) ? state.ngPairs : [];
+
+          document.getElementById('group-count').value = state.groupCount;
           document.getElementById('group-label-type').value = state.groupLabelType || 'number';
           document.getElementById('opt-balance').checked = state.optBalance !== false;
           document.getElementById('opt-print-meta').checked = Boolean(state.optPrintMeta);
@@ -457,7 +515,7 @@
     }
 
     function saveState() {
-      state.groupCount = parseInt(document.getElementById('group-count').value, 10);
+      state.groupCount = sanitizeGroupCount(document.getElementById('group-count').value, state.groupCount || 4);
       state.groupLabelType = document.getElementById('group-label-type').value;
       const checkedReveal = document.querySelector('input[name="reveal-mode"]:checked');
       state.revealMode = checkedReveal ? checkedReveal.value : 'instant';
@@ -495,6 +553,7 @@
 
     function removeStudent(id) {
       state.students = state.students.filter(s => s.id !== id);
+      state.okPairs = state.okPairs.filter(pair => !pair.includes(id));
       state.ngPairs = state.ngPairs.filter(pair => !pair.includes(id));
       state.groups = state.groups.map(g => g.filter(s => s.id !== id));
       saveState();
@@ -503,8 +562,9 @@
     }
 
     function clearAllStudents() {
-      if (!confirm('登録されている名簿とNGペアをすべて削除しますか？')) return;
+      if (!confirm('登録されている名簿と組み合わせ設定をすべて削除しますか？')) return;
       state.students = [];
+      state.okPairs = [];
       state.ngPairs = [];
       state.groups = [];
       revealedGroups = [];
@@ -550,6 +610,26 @@
       applyModeUI();
     }
 
+    function addOkPair() {
+      const id1 = document.getElementById('ok-student-1').value;
+      const id2 = document.getElementById('ok-student-2').value;
+      if (!id1 || !id2 || id1 === id2) return;
+      const exists = state.okPairs.some(p => (p[0] === id1 && p[1] === id2) || (p[0] === id2 && p[1] === id1));
+      if (!exists) {
+        state.okPairs.push([id1, id2]);
+        saveState();
+        renderOkList();
+        renderPairWarnings();
+      }
+    }
+
+    function removeOkPair(index) {
+      state.okPairs.splice(index, 1);
+      saveState();
+      renderOkList();
+      renderPairWarnings();
+    }
+
     function addNgPair() {
       const id1 = document.getElementById('ng-student-1').value;
       const id2 = document.getElementById('ng-student-2').value;
@@ -559,7 +639,7 @@
         state.ngPairs.push([id1, id2]);
         saveState();
         renderNgList();
-        renderNgWarnings();
+        renderPairWarnings();
       }
     }
 
@@ -567,58 +647,125 @@
       state.ngPairs.splice(index, 1);
       saveState();
       renderNgList();
-      renderNgWarnings();
+      renderPairWarnings();
+    }
+
+    function evaluateGroupsPenalty(groups, isMixGender) {
+      let penalty = 0;
+
+      groups.forEach(g => {
+        const ids = new Set(g.map(s => s.id));
+        state.ngPairs.forEach(([a, b]) => {
+          if (ids.has(a) && ids.has(b)) penalty += 10000;
+        });
+      });
+
+      if (state.okPairs.length > 0) {
+        const groupMap = new Map();
+        groups.forEach((g, idx) => {
+          g.forEach(s => groupMap.set(s.id, idx));
+        });
+        state.okPairs.forEach(([a, b]) => {
+          if (groupMap.has(a) && groupMap.has(b) && groupMap.get(a) !== groupMap.get(b)) {
+            penalty += 4000;
+          }
+        });
+      }
+
+      if (isMixGender && groups.length > 0) {
+        const mCounts = groups.map(g => g.filter(s => s.gender === 'M').length);
+        const fCounts = groups.map(g => g.filter(s => s.gender === 'F').length);
+        penalty += (Math.max(...mCounts) - Math.min(...mCounts)) * 50;
+        penalty += (Math.max(...fCounts) - Math.min(...fCounts)) * 50;
+      }
+
+      if (state.optBalance && groups.length > 0) {
+        const rankSums = groups.map(g => g.reduce((acc, s) => acc + s.rank, 0));
+        penalty += (Math.max(...rankSums) - Math.min(...rankSums)) * 30;
+      }
+
+      return penalty;
     }
 
     function distributeSubgroup(subStudents, subGroupCount, isMixGender) {
       if (subGroupCount <= 0) return [];
       if (subStudents.length === 0) return Array.from({ length: subGroupCount }, () => []);
 
+      const subIdSet = new Set(subStudents.map(s => s.id));
+      const adjacency = new Map();
+      subStudents.forEach(s => adjacency.set(s.id, new Set()));
+      state.okPairs.forEach(([a, b]) => {
+        if (subIdSet.has(a) && subIdSet.has(b)) {
+          adjacency.get(a).add(b);
+          adjacency.get(b).add(a);
+        }
+      });
+
+      const studentById = new Map(subStudents.map(s => [s.id, s]));
+      const visited = new Set();
+      const clusters = [];
+
+      subStudents.forEach(st => {
+        if (visited.has(st.id)) return;
+        const queue = [st.id];
+        visited.add(st.id);
+        const members = [];
+        while (queue.length > 0) {
+          const curId = queue.shift();
+          const curObj = studentById.get(curId);
+          if (curObj) members.push(curObj);
+          for (const nextId of adjacency.get(curId) || []) {
+            if (!visited.has(nextId)) {
+              visited.add(nextId);
+              queue.push(nextId);
+            }
+          }
+        }
+        clusters.push(members);
+      });
+
       let best = null;
       let bestScore = Infinity;
 
-      for (let attempt = 0; attempt < 400; attempt++) {
-        const shuffled = [...subStudents].sort(() => Math.random() - 0.5);
+      for (let attempt = 0; attempt < 500; attempt++) {
+        const shuffledClusters = clusters
+          .map(c => [...c].sort(() => Math.random() - 0.5))
+          .sort(() => Math.random() - 0.5);
 
         if (isMixGender) {
-          shuffled.sort((a, b) => a.gender.localeCompare(b.gender));
+          shuffledClusters.sort((a, b) => {
+            const gA = a[0]?.gender || 'O';
+            const gB = b[0]?.gender || 'O';
+            return gA.localeCompare(gB);
+          });
         }
         if (state.optBalance) {
-          shuffled.sort((a, b) => {
-            if (isMixGender && a.gender !== b.gender) return a.gender.localeCompare(b.gender);
-            return b.rank - a.rank;
+          shuffledClusters.sort((a, b) => {
+            if (isMixGender) {
+              const gA = a[0]?.gender || 'O';
+              const gB = b[0]?.gender || 'O';
+              if (gA !== gB) return gA.localeCompare(gB);
+            }
+            const avgA = a.reduce((acc, s) => acc + s.rank, 0) / a.length;
+            const avgB = b.reduce((acc, s) => acc + s.rank, 0) / b.length;
+            return avgB - avgA;
           });
         }
 
         const groups = Array.from({ length: subGroupCount }, () => []);
         const offset = Math.floor(Math.random() * subGroupCount);
-        shuffled.forEach((st, idx) => {
-          const cycle = Math.floor(idx / subGroupCount);
-          const pos = cycle % 2 === 0 ? (idx % subGroupCount) : (subGroupCount - 1 - (idx % subGroupCount));
-          groups[(pos + offset) % subGroupCount].push(st);
-        });
+        let slotIdx = 0;
 
-        let penalty = 0;
-
-        groups.forEach(g => {
-          const ids = new Set(g.map(s => s.id));
-          state.ngPairs.forEach(([a, b]) => {
-            if (ids.has(a) && ids.has(b)) penalty += 10000;
+        shuffledClusters.forEach(cluster => {
+          cluster.forEach(st => {
+            const cycle = Math.floor(slotIdx / subGroupCount);
+            const pos = cycle % 2 === 0 ? (slotIdx % subGroupCount) : (subGroupCount - 1 - (slotIdx % subGroupCount));
+            groups[(pos + offset) % subGroupCount].push(st);
+            slotIdx++;
           });
         });
 
-        if (isMixGender) {
-          const mCounts = groups.map(g => g.filter(s => s.gender === 'M').length);
-          const fCounts = groups.map(g => g.filter(s => s.gender === 'F').length);
-          penalty += (Math.max(...mCounts) - Math.min(...mCounts)) * 50;
-          penalty += (Math.max(...fCounts) - Math.min(...fCounts)) * 50;
-        }
-
-        if (state.optBalance) {
-          const rankSums = groups.map(g => g.reduce((acc, s) => acc + s.rank, 0));
-          penalty += (Math.max(...rankSums) - Math.min(...rankSums)) * 30;
-        }
-
+        const penalty = evaluateGroupsPenalty(groups, isMixGender);
         if (penalty < bestScore) {
           bestScore = penalty;
           best = groups;
@@ -626,11 +773,11 @@
         }
       }
 
-      return best.map(g => g.sort(() => Math.random() - 0.5));
+      return (best || Array.from({ length: subGroupCount }, () => [])).map(g => g.sort(() => Math.random() - 0.5));
     }
 
     function computeBestGroups() {
-      const k = state.groupCount;
+      const k = sanitizeGroupCount(state.groupCount, 4);
       const students = [...state.students];
       if (students.length === 0) return [];
 
@@ -648,8 +795,10 @@
           fGroupsCount = k - mGroupsCount;
         } else if (males.length > 0) {
           mGroupsCount = k;
-        } else {
+        } else if (females.length > 0) {
           fGroupsCount = k;
+        } else {
+          return distributeSubgroup(students, k, false);
         }
 
         const mGroups = distributeSubgroup(males, mGroupsCount, false);
@@ -683,7 +832,7 @@
       saveState();
       renderGroups();
       populateMoveSelectors();
-      renderNgWarnings();
+      renderPairWarnings();
       renderFlipControls();
     }
 
@@ -692,7 +841,7 @@
         alert('先に名簿を登録してください。');
         return;
       }
-      saveState();
+      handleGroupCountChange(false);
 
       const finalGroups = computeBestGroups();
       const btn = document.getElementById('run-btn');
@@ -815,7 +964,7 @@
         saveState();
         renderGroups();
         populateMoveSelectors();
-        renderNgWarnings();
+        renderPairWarnings();
         document.getElementById('status-message').textContent = `✏️ ${movedStudent.name} さんを ${getGroupTitle(targetGroupIdx)} に移動しました`;
       }
     }
@@ -843,7 +992,7 @@
         saveState();
         renderGroups();
         populateMoveSelectors();
-        renderNgWarnings();
+        renderPairWarnings();
         document.getElementById('status-message').textContent = `⇄ ${s1.name} さんと ${s2.name} さんを入れ替えました`;
       }
     }
@@ -903,10 +1052,17 @@
       }
     }
 
-    function renderNgWarnings() {
-      const banner = document.getElementById('ng-warning-banner');
-      const list = document.getElementById('ng-warning-list');
-      const conflicts = [];
+    function renderPairWarnings() {
+      const banner = document.getElementById('pair-warning-banner');
+      const list = document.getElementById('pair-warning-list');
+      const hasMembers = state.groups.some(g => g.length > 0);
+      if (!hasMembers) {
+        banner.classList.add('hidden');
+        list.innerHTML = '';
+        return;
+      }
+
+      const issues = [];
 
       state.groups.forEach((group, gIdx) => {
         const idsInGroup = new Set(group.map(s => s.id));
@@ -915,20 +1071,36 @@
             const sA = state.students.find(s => s.id === idA);
             const sB = state.students.find(s => s.id === idB);
             if (sA && sB) {
-              conflicts.push(`${getGroupTitle(gIdx)}：${sA.name} × ${sB.name}`);
+              issues.push(`[避けたいペア衝突] ${getGroupTitle(gIdx)}：${sA.name} × ${sB.name}`);
             }
           }
         });
       });
 
-      if (conflicts.length === 0) {
+      const groupIndexByStudentId = new Map();
+      state.groups.forEach((group, gIdx) => {
+        group.forEach(s => groupIndexByStudentId.set(s.id, gIdx));
+      });
+      state.okPairs.forEach(([idA, idB]) => {
+        const gA = groupIndexByStudentId.get(idA);
+        const gB = groupIndexByStudentId.get(idB);
+        if (gA !== undefined && gB !== undefined && gA !== gB) {
+          const sA = state.students.find(s => s.id === idA);
+          const sB = state.students.find(s => s.id === idB);
+          if (sA && sB) {
+            issues.push(`[合わせたいペア未一致] ${sA.name}（${getGroupTitle(gA)}）＋ ${sB.name}（${getGroupTitle(gB)}）`);
+          }
+        }
+      });
+
+      if (issues.length === 0) {
         banner.classList.add('hidden');
         list.innerHTML = '';
         return;
       }
 
       banner.classList.remove('hidden');
-      list.innerHTML = conflicts.map(c => `<li>${escapeHtml(c)}</li>`).join('');
+      list.innerHTML = issues.map(item => `<li>${escapeHtml(item)}</li>`).join('');
     }
 
     function copyGroupingText() {
@@ -964,10 +1136,11 @@
     function renderAll() {
       renderStudentCountBadge();
       renderStudentList();
+      renderOkList();
       renderNgList();
       renderGroups();
       populateMoveSelectors();
-      renderNgWarnings();
+      renderPairWarnings();
       renderFlipControls();
     }
 
@@ -997,12 +1170,50 @@
         });
       }
 
+      const options = state.students.map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)}</option>`).join('');
+
+      const ok1 = document.getElementById('ok-student-1');
+      const ok2 = document.getElementById('ok-student-2');
+      const prevOk1 = ok1.value;
+      const prevOk2 = ok2.value;
+      ok1.innerHTML = options || '<option value="">--</option>';
+      ok2.innerHTML = options || '<option value="">--</option>';
+      if (prevOk1 && state.students.some(s => s.id === prevOk1)) ok1.value = prevOk1;
+      if (prevOk2 && state.students.some(s => s.id === prevOk2)) {
+        ok2.value = prevOk2;
+      } else if (state.students.length > 1) {
+        ok2.selectedIndex = 1;
+      }
+
       const sel1 = document.getElementById('ng-student-1');
       const sel2 = document.getElementById('ng-student-2');
-      const options = state.students.map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)}</option>`).join('');
+      const prevNg1 = sel1.value;
+      const prevNg2 = sel2.value;
       sel1.innerHTML = options || '<option value="">--</option>';
       sel2.innerHTML = options || '<option value="">--</option>';
-      if (state.students.length > 1) sel2.selectedIndex = 1;
+      if (prevNg1 && state.students.some(s => s.id === prevNg1)) sel1.value = prevNg1;
+      if (prevNg2 && state.students.some(s => s.id === prevNg2)) {
+        sel2.value = prevNg2;
+      } else if (state.students.length > 1) {
+        sel2.selectedIndex = 1;
+      }
+    }
+
+    function renderOkList() {
+      const okList = document.getElementById('ok-list');
+      okList.innerHTML = '';
+      state.okPairs.forEach((pair, idx) => {
+        const s1 = state.students.find(s => s.id === pair[0]);
+        const s2 = state.students.find(s => s.id === pair[1]);
+        if (!s1 || !s2) return;
+        const item = document.createElement('div');
+        item.className = 'flex items-center justify-between bg-sky-50/70 border border-sky-100 px-2.5 py-1 rounded-lg text-xs';
+        item.innerHTML = `
+          <span class="font-bold text-sky-900">${escapeHtml(s1.name)} ＋ ${escapeHtml(s2.name)}</span>
+          <button onclick="removeOkPair(${idx})" class="text-sky-400 hover:text-sky-700 font-bold">✕</button>
+        `;
+        okList.appendChild(item);
+      });
     }
 
     function renderNgList() {
