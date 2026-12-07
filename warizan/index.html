@@ -396,47 +396,40 @@
           alt=""
           class="w-full h-full object-cover object-center"
         >
-        <div class="absolute inset-0 bg-white/15"></div>
+        <div class="absolute inset-0 bg-slate-900/15"></div>
       </div>
 
       <!-- 前景コンテンツ -->
-      <div class="relative z-10 bg-white/90 backdrop-blur-xs rounded-3xl border border-white/80 p-5 sm:p-6 shadow-sm flex-1 flex flex-col justify-between gap-5">
-        <div class="space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
-            <div>
-              <span class="text-xs font-black text-amber-700 bg-amber-100 px-2.5 py-0.5 rounded-full">
-                もちコイン：<span id="shop-coins">0</span> 🪙
-              </span>
-              <h2 class="text-xl font-black text-slate-900 mt-1">🛍️ たてものショップ</h2>
-            </div>
-            <div class="flex flex-wrap items-center gap-2">
-              <button type="button" onclick="navigateTo('town')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-black transition">
-                🏡 マイタウンで配置する
-              </button>
-              <button type="button" onclick="navigateTo('home')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-2 rounded-xl text-xs font-bold transition">
-                ① ホームへ
-              </button>
-            </div>
-          </div>
-
-          <div class="bg-white/75 rounded-2xl border border-amber-200/70 p-4 sm:p-5">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-3 text-xs font-bold text-slate-600">
-              <span>同じ建物も何個でも買えるよ！買った数だけマイタウンに置ける！</span>
-              <span>1回パーフェクト最大 <strong class="text-amber-600">40🪙</strong>（ノーミス10 + 40s:+30）</span>
-            </div>
-
-            <div id="shop-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
-              <!-- JSで生成 -->
-            </div>
-          </div>
+<div class="relative z-10 flex-1 flex flex-col justify-between gap-5">
+    <div class="space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-white/90 backdrop-blur-xs rounded-2xl border border-white/80 px-5 py-4 shadow-sm">
+        <div>
+          <span class="text-xs font-black text-amber-700 bg-amber-100 px-2.5 py-0.5 rounded-full">
+            もちコイン：<span id="shop-coins">0</span> 🪙
+          </span>
+          <h2 class="text-xl font-black text-slate-900 mt-1">🛍️ たてものショップ</h2>
         </div>
-
-        <div class="pt-3 border-t border-slate-100 text-[11px] text-slate-500 flex items-center justify-between">
-          <span>※ ブラウザ内に自動でセーブされます</span>
-          <button type="button" onclick="navigateTo('home')" class="text-indigo-600 hover:underline font-bold">① ホームへ戻る</button>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="navigateTo('town')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-black transition">
+            🏡 マイタウンで配置する
+          </button>
+          <button type="button" onclick="navigateTo('home')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-2 rounded-xl text-xs font-bold transition">
+            ① ホームへ
+          </button>
         </div>
       </div>
-    </section>
+
+      <div id="shop-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
+        <!-- JSで生成（各カードは bg-white/90 にして文字を読みやすく） -->
+      </div>
+    </div>
+
+    <div class="bg-white/85 backdrop-blur-xs rounded-2xl px-4 py-2.5 text-[11px] text-slate-600 flex items-center justify-between shadow-xs">
+      <span>※ ブラウザ内に自動でセーブされます</span>
+      <button type="button" onclick="navigateTo('home')" class="text-indigo-600 hover:underline font-bold">① ホームへ戻る</button>
+    </div>
+  </div>
+</section>
 
     <!-- ④ 81マス達成表画面 -->
     <section id="screen-grid" class="hidden flex-1 max-w-6xl w-full mx-auto flex flex-col gap-4">
