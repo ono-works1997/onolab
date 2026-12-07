@@ -1,0 +1,1352 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="robots" content="noindex">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ワリザン81タウン | O.LAB</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans JP', sans-serif;
+      touch-action: manipulation;
+    }
+    @keyframes popCorrect {
+      0% { transform: scale(0.95); }
+      50% { transform: scale(1.06); }
+      100% { transform: scale(1); }
+    }
+    .anim-correct {
+      animation: popCorrect 0.25s ease-out;
+    }
+    @keyframes shakeWrong {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+    .anim-wrong {
+      animation: shakeWrong 0.22s ease-in-out;
+    }
+    @keyframes countdownPop {
+      0% { transform: scale(0.6); opacity: 0.2; }
+      40% { transform: scale(1.12); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .anim-countdown {
+      animation: countdownPop 0.35s ease-out;
+    }
+    @keyframes buildingAppear {
+      0% { transform: translate(-50%, -40%) scale(0.5); opacity: 0; }
+      70% { transform: translate(-50%, -54%) scale(1.12); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+    }
+    .anim-placed {
+      animation: buildingAppear 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  </style>
+</head>
+<body class="bg-gradient-to-b from-sky-100 via-sky-50 to-emerald-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- ヘッダー -->
+  <header class="bg-white/95 backdrop-blur-xs border-b border-sky-100 px-3 sm:px-6 min-h-14 py-2 flex items-center justify-between gap-2 shrink-0 relative z-20">
+    <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+      <a href="./" class="text-xs font-bold text-slate-500 hover:text-indigo-600 bg-slate-100 hover:bg-indigo-50 px-2.5 py-1.5 rounded-lg transition shrink-0">
+        ← O.LAB
+      </a>
+      <button type="button" onclick="navigateTo('home')" class="text-base sm:text-lg font-black text-slate-900 tracking-tight truncate hover:text-indigo-600 transition text-left">
+        ➗ ワリザン81タウン
+      </button>
+    </div>
+
+    <!-- コイン・連続正解 -->
+    <div class="flex items-center gap-2 shrink-0">
+      <div class="bg-amber-50 border border-amber-200 text-amber-800 px-3 py-1 rounded-full text-xs sm:text-sm font-black flex items-center gap-1">
+        <span>🪙</span>
+        <span id="coin-display">0</span>
+      </div>
+      <div class="bg-indigo-50 border border-indigo-200 text-indigo-700 px-2.5 py-1 rounded-full text-xs font-bold hidden sm:flex items-center gap-1">
+        <span>🔥</span>
+        <span id="combo-display">0連続</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- メインエリア -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-5 flex flex-col relative">
+
+    <!-- ① ホーム／モード選択画面（別ファイル背景画像つき） -->
+    <section id="screen-home" class="flex-1 flex flex-col justify-center gap-5 max-w-4xl w-full mx-auto py-3 px-2 sm:px-4 relative overflow-hidden rounded-3xl border border-amber-950/20 shadow-md bg-gradient-to-b from-sky-200 via-sky-100 to-emerald-200">
+      <!-- 別ファイルから背景画像を読み込み -->
+      <div class="pointer-events-none absolute inset-0 z-0 overflow-hidden" aria-hidden="true">
+        <img
+          src="./assets/home-town.webp"
+          alt=""
+          class="w-full h-full object-cover object-bottom"
+        >
+        <div class="absolute inset-0 bg-white/15"></div>
+      </div>
+
+      <!-- 前景コンテンツ -->
+      <div class="relative z-10 flex flex-col gap-5">
+        <div class="bg-white/90 backdrop-blur-xs rounded-3xl border border-white/80 p-6 sm:p-8 shadow-sm text-center space-y-4">
+          <div class="inline-flex items-center gap-2 bg-indigo-50 text-indigo-700 text-xs font-black px-3.5 py-1 rounded-full">
+            <span>九九の逆・1けたわりざん（10問ノーミス10🪙 + タイムボーナス最大+30🪙）</span>
+          </div>
+          <h2 class="text-2xl sm:text-3xl font-black text-slate-900">
+            わりざんを解いて、自分の町を育てよう！
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-600 max-w-xl mx-auto">
+            10問ノーミスせいかいで10コイン！さらにクリアタイムが速いほどボーナスコイン（60秒以内+10・50秒以内+20・40秒以内+30）で最大40コインゲットできるよ！
+          </p>
+
+          <!-- ステータス要約 -->
+          <div class="grid grid-cols-3 gap-2.5 sm:gap-4 max-w-lg mx-auto pt-2">
+            <div class="bg-amber-50/90 border border-amber-200/80 rounded-2xl p-3">
+              <div class="text-[11px] font-bold text-amber-700">もちコイン</div>
+              <div class="text-lg sm:text-xl font-black text-amber-900 mt-0.5"><span id="home-coins">0</span> 🪙</div>
+            </div>
+            <div class="bg-emerald-50/90 border border-emerald-200/80 rounded-2xl p-3">
+              <div class="text-[11px] font-bold text-emerald-700">タウンレベル</div>
+              <div class="text-lg sm:text-xl font-black text-emerald-900 mt-0.5">Lv.<span id="home-level">1</span></div>
+            </div>
+            <div class="bg-indigo-50/90 border border-indigo-200/80 rounded-2xl p-3">
+              <div class="text-[11px] font-bold text-indigo-700">81マス達成</div>
+              <div class="text-lg sm:text-xl font-black text-indigo-900 mt-0.5"><span id="home-mastered">0</span> / 81</div>
+            </div>
+          </div>
+
+          <!-- ①から直接 ③マイタウン・ショップ・④81マス表 へ飛ぶボタン -->
+          <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <button type="button" onclick="navigateTo('town')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-black shadow-sm transition flex items-center gap-1.5">
+              <span>🏡</span>
+              <span>③ マイタウンへ行く</span>
+            </button>
+            <button type="button" onclick="navigateTo('shop')" class="bg-amber-500 hover:bg-amber-600 text-white px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-black shadow-sm transition flex items-center gap-1.5">
+              <span>🛍️</span>
+              <span>ショップで買う</span>
+            </button>
+            <button type="button" onclick="navigateTo('grid')" class="bg-sky-600 hover:bg-sky-700 text-white px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-black shadow-sm transition flex items-center gap-1.5">
+              <span>📊</span>
+              <span>④ 81マス達成表を見る</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- モードを選んで ②プレイ画面へスタート -->
+        <div class="bg-white/90 backdrop-blur-xs rounded-3xl border border-white/80 p-5 sm:p-6 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm sm:text-base font-black text-slate-900">② どのわりざんに挑戦する？（10問）</h3>
+            <span class="text-[11px] font-bold text-slate-500">3・2・1のあとスタート</span>
+          </div>
+
+          <button type="button" onclick="startPlayMode('all81')" class="w-full py-4 px-5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-black text-base sm:text-lg shadow-sm transition flex items-center justify-between">
+            <span>🎲 全81問ランダムチャレンジ（10問）</span>
+            <span class="text-xs bg-white/20 px-3 py-1 rounded-full">ぜんぶの段から出題</span>
+          </button>
+
+          <div class="grid grid-cols-3 sm:grid-cols-9 gap-2" id="home-divisor-buttons">
+            <!-- JSで ÷1〜÷9 を生成 -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ② プレイ画面（左2/3：問題、右1/3：テンキー） -->
+    <section id="screen-play" class="hidden flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-stretch">
+
+      <!-- 左側（約2/3 = 8カラム）：問題エリア -->
+      <div class="lg:col-span-8 flex flex-col gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-3 sm:p-4 shadow-sm space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <span id="play-mode-title" class="text-xs sm:text-sm font-black text-indigo-700 bg-indigo-50 px-3 py-1 rounded-xl">
+              全81問ランダム
+            </span>
+            <button type="button" onclick="navigateTo('home')" class="text-xs font-bold text-slate-500 hover:text-indigo-600 bg-slate-100 px-3 py-1.5 rounded-xl transition">
+              ① メイン画面へもどる
+            </button>
+          </div>
+
+          <!-- 進捗・タイマー・ノーミス状態 -->
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
+            <div class="flex items-center gap-2">
+              <span id="nomiss-badge" class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                ✨ ノーミス継続中
+              </span>
+              <span class="text-slate-400">60s:+10 / 50s:+20 / 40s:+30</span>
+            </div>
+            <div class="flex items-center gap-3">
+              <span id="timer-display" class="font-black text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-full">
+                ⏱ 0.0秒
+              </span>
+              <span id="progress-text" class="text-slate-500">0 / 10 問</span>
+            </div>
+          </div>
+
+          <div class="flex-1 h-2.5 bg-slate-100 rounded-full overflow-hidden">
+            <div id="progress-bar" class="h-full bg-indigo-500 transition-all duration-300" style="width: 0%;"></div>
+          </div>
+        </div>
+
+        <div id="question-card" class="bg-white rounded-3xl border-2 border-indigo-100 p-6 sm:p-10 shadow-sm flex-1 flex flex-col items-center justify-center min-h-[260px] relative">
+          <!-- カウントダウン表示（3, 2, 1） -->
+          <div id="countdown-overlay" class="hidden flex-col items-center justify-center select-none">
+            <div class="text-xs font-black text-indigo-600 bg-indigo-50 px-3.5 py-1 rounded-full mb-3">
+              じゅんびしてね！
+            </div>
+            <div id="countdown-number" class="text-7xl sm:text-8xl font-black text-indigo-600 leading-none">
+              3
+            </div>
+          </div>
+
+          <!-- 問題表示 -->
+          <div id="question-body" class="flex flex-col items-center justify-center w-full">
+            <div id="mode-badge" class="text-xs font-bold text-indigo-600 bg-indigo-50 px-3.5 py-1 rounded-full mb-4">
+              全81問ランダム（1 / 10問目）
+            </div>
+
+            <div class="flex items-center justify-center gap-3 sm:gap-5 text-4xl sm:text-6xl font-black text-slate-900 select-none">
+              <span id="dividend">18</span>
+              <span class="text-indigo-500">÷</span>
+              <span id="divisor">3</span>
+              <span class="text-slate-400">=</span>
+              <div id="answer-box" class="min-w-[84px] sm:min-w-[104px] h-16 sm:h-20 rounded-2xl border-4 border-indigo-500 bg-indigo-50/60 text-indigo-700 flex items-center justify-center px-3">
+                <span id="answer-text">?</span>
+              </div>
+            </div>
+
+            <div id="feedback-msg" class="mt-5 h-6 text-sm font-bold text-slate-400 flex items-center justify-center">
+              右のテンキーでこたえを入れてね！
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右側（約1/3 = 4カラム）：専用テンキー画面 -->
+      <aside class="lg:col-span-4 bg-white rounded-3xl border-2 border-slate-200 p-4 sm:p-5 shadow-sm flex flex-col justify-between select-none">
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-black text-slate-700">🔢 テンキー</span>
+            <span class="text-[11px] text-slate-400">キーボードでも入力可</span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2.5 sm:gap-3">
+            <button type="button" onclick="pressDigit('7')" class="h-16 sm:h-20 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:bg-indigo-100 border border-slate-200 text-2xl sm:text-3xl font-black text-slate-800 shadow-sm transition">7</button>
+            <button type="button" onclick="pressDigit('8')" class="h-16 sm:h-20 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:bg-indigo-100 border border-slate-200 text-2xl sm:text-3xl font-black text-slate-800 shadow-sm transition">8</button>
+            <button type="button" onclick="pressDigit('9')" class="h-16 sm:h-20 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:bg-indigo-100 border border-slate-200 text-2xl sm:text-3xl font-black text-slate-800 shadow-sm transition">9</button>
+
+            <button type="button" onclick="pressDigit('4')" class="h-16 sm:h-20 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:bg-indigo-100 border border-slate-200 text-2xl sm:text-3xl font-black text-slate-800 shadow-sm transition">4</button>
+            <button type="button" onclick="pressDigit('5')" class="h-16 sm:h-20 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:bg-indigo-100 border border-slate-200 text-2xl sm:text-3xl font-black text-slate-800 shadow-sm transition">5</button>
+            <button type="button" onclick="pressDigit('6')" class="h-16 sm:h-20 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:bg-indigo-100 border border-slate-200 text-2xl sm:text-3xl font-black text-slate-800 shadow-sm transition">6</button>
+
+            <button type="button" onclick="pressDigit('1')" class="h-16 sm:h-20 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:bg-indigo-100 border border-slate-200 text-2xl sm:text-3xl font-black text-slate-800 shadow-sm transition">1</button>
+            <button type="button" onclick="pressDigit('2')" class="h-16 sm:h-20 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:bg-indigo-100 border border-slate-200 text-2xl sm:text-3xl font-black text-slate-800 shadow-sm transition">2</button>
+            <button type="button" onclick="pressDigit('3')" class="h-16 sm:h-20 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:bg-indigo-100 border border-slate-200 text-2xl sm:text-3xl font-black text-slate-800 shadow-sm transition">3</button>
+
+            <button type="button" onclick="clearDigit()" class="h-16 sm:h-20 rounded-2xl bg-rose-50 hover:bg-rose-100 active:bg-rose-200 border border-rose-200 text-base sm:text-lg font-black text-rose-600 shadow-sm transition">
+              けす
+            </button>
+            <button type="button" onclick="pressDigit('0')" class="h-16 sm:h-20 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:bg-indigo-100 border border-slate-200 text-2xl sm:text-3xl font-black text-slate-800 shadow-sm transition">0</button>
+            <button type="button" onclick="submitAnswer()" class="h-16 sm:h-20 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white text-lg sm:text-xl font-black shadow-md transition">
+              決定
+            </button>
+          </div>
+        </div>
+
+        <div class="mt-4 pt-3 border-t border-slate-100 text-center text-xs text-slate-400">
+          こたえは 1〜9 の1けたになるよ！
+        </div>
+      </aside>
+    </section>
+
+    <!-- リザルト画面（10問終了後に遷移） -->
+    <section id="screen-result" class="hidden flex-1 max-w-3xl w-full mx-auto flex flex-col justify-center py-2">
+      <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6 text-center">
+        <div class="space-y-2">
+          <span id="result-mode-badge" class="inline-block text-xs font-black text-indigo-700 bg-indigo-50 px-3.5 py-1 rounded-full">
+            全81問ランダム（10問クリア）
+          </span>
+          <h2 id="result-headline" class="text-2xl sm:text-3xl font-black text-slate-900">
+            10問おつかれさま！
+          </h2>
+          <p id="result-subtext" class="text-xs sm:text-sm text-slate-500">
+            こつこつ続けてマイタウンを広げよう！
+          </p>
+        </div>
+
+        <!-- 今回の成績カード -->
+        <div class="grid grid-cols-3 gap-3 max-w-lg mx-auto">
+          <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-3.5">
+            <div class="text-[11px] font-bold text-indigo-700">クリアタイム</div>
+            <div class="text-xl sm:text-2xl font-black text-indigo-900 mt-0.5"><span id="result-time">0.0</span>秒</div>
+          </div>
+          <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5">
+            <div class="text-[11px] font-bold text-emerald-700">ノーミスはんてい</div>
+            <div id="result-nomiss" class="text-base sm:text-lg font-black text-emerald-900 mt-1">達成！</div>
+          </div>
+          <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5">
+            <div class="text-[11px] font-bold text-amber-700">かくとくコイン</div>
+            <div class="text-xl sm:text-2xl font-black text-amber-900 mt-0.5">+<span id="result-earned">0</span> 🪙</div>
+          </div>
+        </div>
+
+        <!-- コイン内訳 -->
+        <div id="result-breakdown" class="text-xs font-bold text-slate-600 bg-slate-50 border border-slate-200/80 rounded-2xl py-2.5 px-4 max-w-lg mx-auto">
+          ノーミス：0🪙 ＋ タイムボーナス：+0🪙
+        </div>
+
+        <!-- まちがえた問題一覧（あれば表示） -->
+        <div id="result-mistakes-box" class="hidden bg-rose-50/70 border border-rose-200 rounded-2xl p-4 text-left space-y-2 max-w-lg mx-auto w-full">
+          <div class="text-xs font-black text-rose-700">📝 ふりかえり（まちがえたもんだい）</div>
+          <div id="result-mistakes-list" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <!-- 次のアクションボタン -->
+        <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+          <button type="button" onclick="continueNext10()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-3 rounded-2xl text-sm font-black shadow-sm transition">
+            ▶ もう10問つづける
+          </button>
+          <button type="button" onclick="navigateTo('town')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-3 rounded-2xl text-xs sm:text-sm font-black shadow-sm transition">
+            🏡 ③ マイタウンへ行く
+          </button>
+          <button type="button" onclick="navigateTo('shop')" class="bg-amber-500 hover:bg-amber-600 text-white px-5 py-3 rounded-2xl text-xs sm:text-sm font-black shadow-sm transition">
+            🛍️ ショップへ行く
+          </button>
+          <button type="button" onclick="navigateTo('grid')" class="bg-sky-600 hover:bg-sky-700 text-white px-5 py-3 rounded-2xl text-xs sm:text-sm font-black shadow-sm transition">
+            📊 ④ 81マス表を見る
+          </button>
+          <button type="button" onclick="navigateTo('home')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-5 py-3 rounded-2xl text-xs sm:text-sm font-black transition">
+            ① ホームへもどる
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ③ マイタウン（自由配置）画面 -->
+    <section id="screen-town" class="hidden flex-1 max-w-6xl w-full mx-auto flex flex-col gap-4">
+      <div class="bg-white rounded-3xl border border-slate-200 p-4 sm:p-6 shadow-sm flex-1 flex flex-col justify-between gap-4">
+        <div class="space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+            <div>
+              <span class="text-xs font-black text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-full">
+                タウン Lv.<span id="town-level">1</span>（配置中：<span id="town-placed-count">0</span> / 残り置ける：<span id="town-rem-count">0</span>）
+              </span>
+              <h2 id="town-title" class="text-xl font-black text-slate-900 mt-1">はじまりの原っぱ</h2>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="navigateTo('shop')" class="bg-amber-500 hover:bg-amber-600 text-white px-3.5 py-2 rounded-xl text-xs font-black transition">
+                🛍️ ショップへ
+              </button>
+              <button type="button" onclick="navigateTo('grid')" class="bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 px-3.5 py-2 rounded-xl text-xs font-bold transition">
+                ④ 81マス表へ
+              </button>
+              <button type="button" onclick="navigateTo('home')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-2 rounded-xl text-xs font-bold transition">
+                ① ホームへ
+              </button>
+            </div>
+          </div>
+
+          <!-- 持ち物パレット（置く建物を選ぶ） -->
+          <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-3 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-600">
+              <span id="town-guide-text">① 持ち物から建物をえらんで、下のマップをタップ／クリックして置こう！</span>
+              <button type="button" id="remove-selected-btn" onclick="removeSelectedPlacedBuilding()" class="hidden text-rose-600 hover:underline font-black">
+                🗑 選択中の建物をしまう
+              </button>
+            </div>
+            <div id="inventory-palette" class="flex flex-wrap gap-2">
+              <!-- JSで生成 -->
+            </div>
+          </div>
+
+          <!-- 自由配置マップ -->
+          <div id="town-map" onclick="handleMapClick(event)" class="relative w-full h-72 sm:h-96 rounded-3xl border-2 border-emerald-300 bg-gradient-to-b from-sky-200 via-sky-100 to-emerald-200 overflow-hidden select-none cursor-crosshair shadow-inner">
+            <!-- 空と丘と道路の装飾 -->
+            <div class="pointer-events-none absolute top-4 left-6 text-3xl opacity-80">☁️</div>
+            <div class="pointer-events-none absolute top-7 right-10 text-2xl opacity-75">☁️</div>
+            <div class="pointer-events-none absolute inset-x-0 bottom-0 h-44 sm:h-52 bg-gradient-to-t from-emerald-400/75 via-emerald-300/60 to-emerald-200/40 rounded-t-[35%]"></div>
+            <div class="pointer-events-none absolute inset-x-0 bottom-12 h-5 bg-amber-100/75 border-y border-amber-200/70"></div>
+
+            <!-- 配置された建物レイヤー -->
+            <div id="placed-buildings-layer" class="absolute inset-0">
+              <!-- JSで描画 -->
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 text-[11px] text-slate-400 flex flex-wrap items-center justify-between gap-2">
+          <span>※ 同じ建物も買った数だけ何個でも置けます。置いた建物をタップして移動・しまう操作ができます</span>
+          <div class="flex items-center gap-3">
+            <button type="button" onclick="navigateTo('home')" class="text-indigo-600 hover:underline font-bold">① ホームへ戻る</button>
+            <button type="button" onclick="resetProgress()" class="text-rose-500 hover:underline font-bold">記録をリセット</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ショップ画面（コインで建物を買う） -->
+    <section id="screen-shop" class="hidden flex-1 max-w-5xl w-full mx-auto flex flex-col gap-4">
+      <div class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm flex-1 flex flex-col justify-between gap-5">
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+            <div>
+              <span class="text-xs font-black text-amber-700 bg-amber-100 px-2.5 py-0.5 rounded-full">
+                もちコイン：<span id="shop-coins">0</span> 🪙
+              </span>
+              <h2 class="text-xl font-black text-slate-900 mt-1">🛍️ たてものショップ</h2>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="navigateTo('town')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-black transition">
+                🏡 マイタウンで配置する
+              </button>
+              <button type="button" onclick="navigateTo('home')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-2 rounded-xl text-xs font-bold transition">
+                ① ホームへ
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-gradient-to-br from-amber-50/70 via-sky-50/60 to-emerald-50/70 rounded-2xl border border-amber-200/70 p-4 sm:p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3 text-xs font-bold text-slate-600">
+              <span>同じ建物も何個でも買えるよ！買った数だけマイタウンに置ける！</span>
+              <span>1回パーフェクト最大 <strong class="text-amber-600">40🪙</strong>（ノーミス10 + 40s:+30）</span>
+            </div>
+
+            <div id="shop-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+              <!-- JSで生成 -->
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 text-[11px] text-slate-400 flex items-center justify-between">
+          <span>※ ブラウザ内に自動でセーブされます</span>
+          <button type="button" onclick="navigateTo('home')" class="text-indigo-600 hover:underline font-bold">① ホームへ戻る</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ④ 81マス達成表画面 -->
+    <section id="screen-grid" class="hidden flex-1 max-w-5xl w-full mx-auto flex flex-col gap-4">
+      <div class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm flex-1 flex flex-col justify-between gap-5">
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+            <div>
+              <h2 class="text-xl font-black text-slate-900">📊 81マス達成表</h2>
+              <p class="text-xs text-slate-500 mt-0.5">クリアしたわりざんの下に ★ がつくよ！</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="mastered-count" class="text-xs font-black bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-1.5 rounded-xl">
+                達成：0 / 81
+              </span>
+              <button type="button" onclick="navigateTo('town')" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-3.5 py-2 rounded-xl text-xs font-bold transition">
+                ③ マイタウンへ
+              </button>
+              <button type="button" onclick="navigateTo('home')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-2 rounded-xl text-xs font-bold transition">
+                ① ホームへ
+              </button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <div id="mastery-table" class="grid grid-cols-10 gap-1.5 text-center text-xs min-w-[480px]">
+              <!-- JSで生成 -->
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 text-[11px] text-slate-400 flex items-center justify-between">
+          <span>※ 1度せいかいした問題は記録されます</span>
+          <button type="button" onclick="navigateTo('home')" class="text-indigo-600 hover:underline font-bold">① ホームへ戻る</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    const SAVE_KEY = 'onolab_warizan81_v4';
+    const QUESTIONS_PER_ROUND = 10;
+    const NO_MISS_COIN = 10;
+
+    const BUILDINGS = [
+      { id: 'tent', name: 'キャンプハウス', cost: 120 },
+      { id: 'juice', name: 'フルーツカフェ', cost: 180 },
+      { id: 'bakery', name: '焼きたてパン屋', cost: 260 },
+      { id: 'park', name: 'お花見ガーデン', cost: 360 },
+      { id: 'sushi', name: 'おすしやさん', cost: 480 },
+      { id: 'library', name: 'ふしぎ図書館', cost: 620 },
+      { id: 'zoo', name: 'どうぶつハウス', cost: 780 },
+      { id: 'planetarium', name: 'ほしぞらドーム', cost: 950 },
+      { id: 'warizan_tower', name: 'わりざんタワー', cost: 1100 },
+      { id: 'tower', name: 'クロックタワー', cost: 1280 },
+      { id: 'castle', name: 'ワリザンキャッスル', cost: 1500 }
+    ];
+
+    function getBuildingSvg(id, sizeClass = 'w-14 h-14') {
+      const svgs = {
+        tent: `
+          <svg viewBox="0 0 80 80" class="${sizeClass} shrink-0" aria-hidden="true">
+            <ellipse cx="40" cy="69" rx="30" ry="5" fill="#15803d" opacity="0.35"/>
+            <polygon points="40,12 10,67 40,67" fill="#fb923c" stroke="#9a3412" stroke-width="2.2" stroke-linejoin="round"/>
+            <polygon points="40,12 40,67 70,67" fill="#c2410c" stroke="#7c2d12" stroke-width="2.2" stroke-linejoin="round"/>
+            <polygon points="40,36 27,67 53,67" fill="#fef08a" stroke="#9a3412" stroke-width="1.8" stroke-linejoin="round"/>
+            <line x1="40" y1="6" x2="40" y2="14" stroke="#78350f" stroke-width="2.5" stroke-linecap="round"/>
+            <polygon points="40,6 55,10 40,14" fill="#facc15" stroke="#ca8a04" stroke-width="1.2"/>
+          </svg>
+        `,
+        juice: `
+          <svg viewBox="0 0 80 80" class="${sizeClass} shrink-0" aria-hidden="true">
+            <ellipse cx="40" cy="69" rx="30" ry="5" fill="#15803d" opacity="0.35"/>
+            <rect x="16" y="34" width="48" height="33" rx="3" fill="#fffbeb" stroke="#92400e" stroke-width="2.2"/>
+            <rect x="23" y="17" width="34" height="11" rx="3" fill="#fde047" stroke="#b45309" stroke-width="1.8"/>
+            <polygon points="11,36 19,25 61,25 69,36" fill="#22c55e" stroke="#14532d" stroke-width="2.2" stroke-linejoin="round"/>
+            <path d="M21 36 Q26 43 31 36 Q36 43 41 36 Q46 43 51 36 Q56 43 61 36" fill="none" stroke="#86efac" stroke-width="2.5" stroke-linecap="round"/>
+            <rect x="22" y="46" width="16" height="13" rx="2" fill="#fed7aa" stroke="#92400e" stroke-width="1.6"/>
+            <rect x="44" y="45" width="14" height="22" rx="2" fill="#f97316" stroke="#7c2d12" stroke-width="1.6"/>
+          </svg>
+        `,
+        bakery: `
+          <svg viewBox="0 0 80 80" class="${sizeClass} shrink-0" aria-hidden="true">
+            <ellipse cx="40" cy="69" rx="30" ry="5" fill="#15803d" opacity="0.35"/>
+            <rect x="52" y="12" width="9" height="18" rx="2" fill="#b45309" stroke="#451a03" stroke-width="2"/>
+            <rect x="15" y="35" width="50" height="32" rx="3" fill="#fef3c7" stroke="#78350f" stroke-width="2.2"/>
+            <polygon points="9,36 40,15 71,36" fill="#ea580c" stroke="#451a03" stroke-width="2.2" stroke-linejoin="round"/>
+            <rect x="24" y="25" width="32" height="9" rx="2.5" fill="#fff" stroke="#78350f" stroke-width="1.6"/>
+            <rect x="22" y="45" width="14" height="12" rx="2" fill="#7dd3fc" stroke="#78350f" stroke-width="1.6"/>
+            <path d="M44 67 V51 A7 7 0 0 1 58 51 V67 Z" fill="#92400e" stroke="#451a03" stroke-width="1.8"/>
+          </svg>
+        `,
+        park: `
+          <svg viewBox="0 0 80 80" class="${sizeClass} shrink-0" aria-hidden="true">
+            <ellipse cx="40" cy="69" rx="30" ry="5" fill="#15803d" opacity="0.35"/>
+            <rect x="37" y="42" width="6" height="25" fill="#78350f" stroke="#451a03" stroke-width="1.8"/>
+            <circle cx="40" cy="29" r="17" fill="#f472b6" stroke="#9d174d" stroke-width="2"/>
+            <circle cx="26" cy="36" r="11" fill="#f9a8d4" stroke="#9d174d" stroke-width="1.8"/>
+            <circle cx="54" cy="36" r="11" fill="#ec4899" stroke="#9d174d" stroke-width="1.8"/>
+            <circle cx="43" cy="24" r="9" fill="#fbcfe8" opacity="0.7"/>
+          </svg>
+        `,
+        sushi: `
+          <svg viewBox="0 0 80 80" class="${sizeClass} shrink-0" aria-hidden="true">
+            <ellipse cx="40" cy="69" rx="30" ry="5" fill="#15803d" opacity="0.35"/>
+            <rect x="14" y="36" width="52" height="31" rx="3" fill="#f8fafc" stroke="#1e293b" stroke-width="2.2"/>
+            <path d="M9 36 Q40 15 71 36 Z" fill="#1e3a8a" stroke="#0f172a" stroke-width="2.2" stroke-linejoin="round"/>
+            <rect x="25" y="24" width="30" height="9" rx="2" fill="#fff" stroke="#1e3a8a" stroke-width="1.6"/>
+            <rect x="20" y="45" width="16" height="12" rx="2" fill="#fef08a" stroke="#1e293b" stroke-width="1.6"/>
+            <rect x="44" y="44" width="14" height="23" rx="2" fill="#e11d48" stroke="#1e293b" stroke-width="1.6"/>
+          </svg>
+        `,
+        library: `
+          <svg viewBox="0 0 80 80" class="${sizeClass} shrink-0" aria-hidden="true">
+            <ellipse cx="40" cy="69" rx="30" ry="5" fill="#15803d" opacity="0.35"/>
+            <rect x="14" y="34" width="52" height="33" rx="2" fill="#f1f5f9" stroke="#334155" stroke-width="2.2"/>
+            <polygon points="9,35 40,14 71,35" fill="#059669" stroke="#064e3b" stroke-width="2.2" stroke-linejoin="round"/>
+            <rect x="20" y="41" width="6" height="26" fill="#cbd5e1" stroke="#334155" stroke-width="1.5"/>
+            <rect x="54" y="41" width="6" height="26" fill="#cbd5e1" stroke="#334155" stroke-width="1.5"/>
+            <rect x="33" y="46" width="14" height="21" rx="2" fill="#10b981" stroke="#064e3b" stroke-width="1.8"/>
+          </svg>
+        `,
+        zoo: `
+          <svg viewBox="0 0 80 80" class="${sizeClass} shrink-0" aria-hidden="true">
+            <ellipse cx="40" cy="69" rx="30" ry="5" fill="#15803d" opacity="0.35"/>
+            <rect x="14" y="34" width="52" height="33" rx="3" fill="#fef9c3" stroke="#78350f" stroke-width="2.2"/>
+            <polygon points="9,35 40,15 71,35" fill="#65a30d" stroke="#365314" stroke-width="2.2" stroke-linejoin="round"/>
+            <circle cx="40" cy="49" r="9.5" fill="#f59e0b" stroke="#78350f" stroke-width="1.8"/>
+            <circle cx="37" cy="48" r="1.4" fill="#1e293b"/>
+            <circle cx="43" cy="48" r="1.4" fill="#1e293b"/>
+            <ellipse cx="40" cy="52" rx="2.5" ry="1.8" fill="#78350f"/>
+          </svg>
+        `,
+        planetarium: `
+          <svg viewBox="0 0 80 80" class="${sizeClass} shrink-0" aria-hidden="true">
+            <ellipse cx="40" cy="69" rx="30" ry="5" fill="#15803d" opacity="0.35"/>
+            <rect x="16" y="42" width="48" height="25" rx="3" fill="#e2e8f0" stroke="#334155" stroke-width="2.2"/>
+            <path d="M18 42 A22 22 0 0 1 62 42 Z" fill="#4f46e5" stroke="#1e1b4b" stroke-width="2.2"/>
+            <circle cx="35" cy="28" r="2" fill="#fef08a"/>
+            <circle cx="46" cy="24" r="1.6" fill="#fef08a"/>
+            <circle cx="44" cy="34" r="1.8" fill="#fef9c3"/>
+            <rect x="33" y="51" width="14" height="16" rx="2" fill="#6366f1" stroke="#1e1b4b" stroke-width="1.8"/>
+          </svg>
+        `,
+        warizan_tower: `
+          <svg viewBox="0 0 80 80" class="${sizeClass} shrink-0" aria-hidden="true">
+            <ellipse cx="40" cy="69" rx="26" ry="5" fill="#15803d" opacity="0.35"/>
+            <line x1="40" y1="5" x2="40" y2="16" stroke="#3730a3" stroke-width="2.5" stroke-linecap="round"/>
+            <circle cx="40" cy="5" r="3" fill="#facc15"/>
+            <polygon points="24,67 31,18 40,18 40,67" fill="#f8fafc" stroke="#312e81" stroke-width="2.2" stroke-linejoin="round"/>
+            <polygon points="40,18 49,18 56,67 40,67" fill="#c7d2fe" stroke="#312e81" stroke-width="2.2" stroke-linejoin="round"/>
+            <rect x="27" y="21" width="26" height="12" rx="3" fill="#4338ca" stroke="#1e1b4b" stroke-width="1.5"/>
+            <text x="40" y="30.5" text-anchor="middle" fill="#ffffff" font-size="9" font-weight="900">÷81</text>
+            <rect x="30" y="39" width="20" height="8" rx="2" fill="#818cf8" stroke="#312e81" stroke-width="1.4"/>
+            <rect x="34" y="52" width="12" height="15" rx="2" fill="#4f46e5" stroke="#1e1b4b" stroke-width="1.6"/>
+          </svg>
+        `,
+        tower: `
+          <svg viewBox="0 0 80 80" class="${sizeClass} shrink-0" aria-hidden="true">
+            <ellipse cx="40" cy="69" rx="26" ry="5" fill="#15803d" opacity="0.35"/>
+            <rect x="24" y="26" width="16" height="41" fill="#f8fafc" stroke="#334155" stroke-width="2.2"/>
+            <rect x="40" y="26" width="16" height="41" fill="#cbd5e1" stroke="#334155" stroke-width="2.2"/>
+            <polygon points="19,27 40,9 61,27" fill="#dc2626" stroke="#7f1d1d" stroke-width="2.2" stroke-linejoin="round"/>
+            <circle cx="40" cy="39" r="8.5" fill="#fff" stroke="#334155" stroke-width="2"/>
+            <line x1="40" y1="39" x2="40" y2="34" stroke="#dc2626" stroke-width="2" stroke-linecap="round"/>
+            <line x1="40" y1="39" x2="44" y2="39" stroke="#1e293b" stroke-width="2" stroke-linecap="round"/>
+            <rect x="34" y="53" width="12" height="14" rx="1.5" fill="#64748b" stroke="#334155" stroke-width="1.6"/>
+          </svg>
+        `,
+        castle: `
+          <svg viewBox="0 0 80 80" class="${sizeClass} shrink-0" aria-hidden="true">
+            <ellipse cx="40" cy="69" rx="34" ry="5" fill="#15803d" opacity="0.35"/>
+            <rect x="11" y="28" width="15" height="39" fill="#e2e8f0" stroke="#334155" stroke-width="2"/>
+            <rect x="54" y="28" width="15" height="39" fill="#cbd5e1" stroke="#334155" stroke-width="2"/>
+            <rect x="26" y="34" width="28" height="33" fill="#f8fafc" stroke="#334155" stroke-width="2.2"/>
+            <polygon points="9,28 18.5,13 28,28" fill="#db2777" stroke="#831843" stroke-width="2" stroke-linejoin="round"/>
+            <polygon points="52,28 61.5,13 71,28" fill="#be185d" stroke="#831843" stroke-width="2" stroke-linejoin="round"/>
+            <polygon points="23,34 40,17 57,34" fill="#e11d48" stroke="#881337" stroke-width="2.2" stroke-linejoin="round"/>
+            <path d="M33 67 V51 A7 7 0 0 1 47 51 V67 Z" fill="#f59e0b" stroke="#78350f" stroke-width="1.8"/>
+          </svg>
+        `
+      };
+      return svgs[id] || '';
+    }
+
+    let saveData = {
+      coins: 0,
+      combo: 0,
+      mastered: {},
+      ownedCounts: {},
+      placedItems: []
+    };
+
+    let selectedBuildingId = null;
+    let selectedPlacedUid = null;
+    let lastPlacedUid = null;
+
+    let currentScreen = 'home';
+    let currentMode = 'all81';
+    let questionQueue = [];
+    let currentIndex = 0;
+    let currentQuestion = null;
+    let lastQuestionKey = '';
+    let inputBuffer = '';
+    let isLocked = false;
+    let isCountingDown = false;
+    let countdownTimers = [];
+
+    let roundStartTime = 0;
+    let elapsedSeconds = 0;
+    let timerInterval = null;
+    let isNoMiss = true;
+    let mistakesList = [];
+    let recordedMistakeKeys = new Set();
+
+    function loadSave() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          saveData = {
+            coins: Number(parsed.coins) || 0,
+            combo: Number(parsed.combo) || 0,
+            mastered: parsed.mastered && typeof parsed.mastered === 'object' ? parsed.mastered : {},
+            ownedCounts: parsed.ownedCounts && typeof parsed.ownedCounts === 'object' ? parsed.ownedCounts : {},
+            placedItems: Array.isArray(parsed.placedItems) ? parsed.placedItems : []
+          };
+        }
+      } catch (e) {}
+    }
+
+    function persistSave() {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
+    }
+
+    function getOwnedCount(buildingId) {
+      return Number(saveData.ownedCounts[buildingId]) || 0;
+    }
+
+    function getPlacedCountForBuilding(buildingId) {
+      return saveData.placedItems.filter(item => item.buildingId === buildingId).length;
+    }
+
+    function getRemainingCountForBuilding(buildingId) {
+      return Math.max(0, getOwnedCount(buildingId) - getPlacedCountForBuilding(buildingId));
+    }
+
+    function getTotalOwnedCount() {
+      return Object.values(saveData.ownedCounts).reduce((sum, n) => sum + (Number(n) || 0), 0);
+    }
+
+    function getTotalRemainingCount() {
+      return BUILDINGS.reduce((sum, b) => sum + getRemainingCountForBuilding(b.id), 0);
+    }
+
+    function isDivisorComplete(d) {
+      for (let q = 1; q <= 9; q++) {
+        if (!saveData.mastered[`${d}_${q}`]) return false;
+      }
+      return true;
+    }
+
+    function clearCountdown() {
+      countdownTimers.forEach(id => clearTimeout(id));
+      countdownTimers = [];
+      isCountingDown = false;
+      document.getElementById('countdown-overlay').classList.add('hidden');
+      document.getElementById('countdown-overlay').classList.remove('flex');
+      document.getElementById('question-body').classList.remove('hidden');
+    }
+
+    function stopRoundTimer() {
+      if (timerInterval !== null) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    function startRoundTimer() {
+      stopRoundTimer();
+      roundStartTime = performance.now();
+      elapsedSeconds = 0;
+      updateTimerDisplay();
+
+      timerInterval = setInterval(() => {
+        if (currentScreen === 'play' && !isLocked && !isCountingDown) {
+          elapsedSeconds = (performance.now() - roundStartTime) / 1000;
+          updateTimerDisplay();
+        }
+      }, 100);
+    }
+
+    function updateTimerDisplay() {
+      document.getElementById('timer-display').textContent = `⏱ ${elapsedSeconds.toFixed(1)}秒`;
+    }
+
+    function updateNoMissBadge() {
+      const badge = document.getElementById('nomiss-badge');
+      if (isNoMiss) {
+        badge.textContent = '✨ ノーミス継続中';
+        badge.className = 'px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+      } else {
+        badge.textContent = '⚠ 1回ミスあり';
+        badge.className = 'px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700';
+      }
+    }
+
+    function navigateTo(screen) {
+      clearCountdown();
+      if (screen !== 'play') {
+        stopRoundTimer();
+      }
+      currentScreen = screen;
+
+      ['home', 'play', 'result', 'town', 'shop', 'grid'].forEach(name => {
+        const sec = document.getElementById(`screen-${name}`);
+        if (sec) sec.classList.toggle('hidden', name !== screen);
+      });
+
+      renderHomeDivisorButtons();
+      renderStats();
+      renderShop();
+      renderTown();
+      renderMasteryGrid();
+    }
+
+    function resetRoundState() {
+      isNoMiss = true;
+      mistakesList = [];
+      recordedMistakeKeys = new Set();
+      elapsedSeconds = 0;
+      updateNoMissBadge();
+      updateTimerDisplay();
+    }
+
+    function runCountdownThenStart() {
+      clearCountdown();
+      stopRoundTimer();
+      isCountingDown = true;
+
+      const overlay = document.getElementById('countdown-overlay');
+      const numEl = document.getElementById('countdown-number');
+      const bodyEl = document.getElementById('question-body');
+
+      bodyEl.classList.add('hidden');
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+
+      const steps = ['3', '2', '1'];
+      steps.forEach((label, idx) => {
+        const t = setTimeout(() => {
+          numEl.textContent = label;
+          numEl.classList.remove('anim-countdown');
+          void numEl.offsetWidth;
+          numEl.classList.add('anim-countdown');
+        }, idx * 700);
+        countdownTimers.push(t);
+      });
+
+      const endTimer = setTimeout(() => {
+        clearCountdown();
+        startRoundTimer();
+      }, steps.length * 700);
+      countdownTimers.push(endTimer);
+    }
+
+    function startPlayMode(mode) {
+      currentMode = mode;
+      document.getElementById('play-mode-title').textContent =
+        mode === 'all81' ? '全81問ランダム' : `÷${mode} のだん`;
+      resetRoundState();
+      buildQueue();
+      loadQuestionAt(0);
+      navigateTo('play');
+      runCountdownThenStart();
+    }
+
+    function continueNext10() {
+      resetRoundState();
+      buildQueue();
+      loadQuestionAt(0);
+      navigateTo('play');
+      runCountdownThenStart();
+    }
+
+    function renderHomeDivisorButtons() {
+      const wrap = document.getElementById('home-divisor-buttons');
+      wrap.innerHTML = '';
+      for (let d = 1; d <= 9; d++) {
+        const doneAll = isDivisorComplete(d);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => startPlayMode(d);
+        btn.className = `py-2 px-2 rounded-xl border font-black text-xs sm:text-sm transition flex flex-col items-center justify-center gap-0.5 ${
+          doneAll
+            ? 'bg-emerald-50 hover:bg-emerald-600 text-emerald-800 hover:text-white border-emerald-300'
+            : 'bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white border-indigo-200'
+        }`;
+        btn.innerHTML = `
+          <span>÷${d}</span>
+          <span class="text-[11px] leading-none ${doneAll ? 'text-amber-500' : 'text-slate-300'}">${doneAll ? '★' : '☆'}</span>
+        `;
+        wrap.appendChild(btn);
+      }
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      if (copy.length > 1 && lastQuestionKey) {
+        const firstKey = `${copy[0].divisor}_${copy[0].answer}`;
+        if (firstKey === lastQuestionKey) {
+          const swapIdx = 1 + Math.floor(Math.random() * (copy.length - 1));
+          [copy[0], copy[swapIdx]] = [copy[swapIdx], copy[0]];
+        }
+      }
+      return copy;
+    }
+
+    function buildQueue() {
+      const pool = [];
+      if (currentMode === 'all81') {
+        for (let d = 1; d <= 9; d++) {
+          for (let q = 1; q <= 9; q++) {
+            pool.push({ dividend: d * q, divisor: d, answer: q });
+          }
+        }
+      } else {
+        for (let q = 1; q <= 9; q++) {
+          pool.push({ dividend: currentMode * q, divisor: currentMode, answer: q });
+        }
+      }
+
+      const list = [];
+      while (list.length < QUESTIONS_PER_ROUND) {
+        const chunk = shuffleArray(pool);
+        for (const item of chunk) {
+          list.push(item);
+          if (list.length >= QUESTIONS_PER_ROUND) break;
+        }
+      }
+      questionQueue = list;
+      currentIndex = 0;
+    }
+
+    function loadQuestionAt(idx) {
+      if (questionQueue.length === 0) return;
+      currentIndex = idx;
+      currentQuestion = questionQueue[currentIndex];
+      lastQuestionKey = `${currentQuestion.divisor}_${currentQuestion.answer}`;
+      inputBuffer = '';
+      isLocked = false;
+
+      document.getElementById('dividend').textContent = currentQuestion.dividend;
+      document.getElementById('divisor').textContent = currentQuestion.divisor;
+      updateAnswerBox();
+
+      const modeLabel = currentMode === 'all81' ? '全81問ランダム' : `÷${currentMode} のだん（ランダム）`;
+      document.getElementById('mode-badge').textContent = `${modeLabel}（${currentIndex + 1} / ${QUESTIONS_PER_ROUND}問目）`;
+      document.getElementById('feedback-msg').textContent = '右のテンキーでこたえを入れてね！';
+      document.getElementById('feedback-msg').className = 'mt-5 h-6 text-sm font-bold text-slate-400 flex items-center justify-center';
+
+      updateProgress();
+    }
+
+    function updateProgress() {
+      const total = questionQueue.length || QUESTIONS_PER_ROUND;
+      const done = currentIndex;
+      const pct = Math.round((done / total) * 100);
+      document.getElementById('progress-bar').style.width = `${pct}%`;
+      document.getElementById('progress-text').textContent = `${done} / ${total} 問`;
+    }
+
+    function updateAnswerBox() {
+      document.getElementById('answer-text').textContent = inputBuffer === '' ? '?' : inputBuffer;
+    }
+
+    function pressDigit(d) {
+      if (currentScreen !== 'play' || isLocked || isCountingDown) return;
+      inputBuffer = d;
+      updateAnswerBox();
+    }
+
+    function clearDigit() {
+      if (currentScreen !== 'play' || isLocked || isCountingDown) return;
+      inputBuffer = '';
+      updateAnswerBox();
+    }
+
+    function calcTimeBonus(seconds) {
+      if (seconds <= 40) return 30;
+      if (seconds <= 50) return 20;
+      if (seconds <= 60) return 10;
+      return 0;
+    }
+
+    function finishRoundAndShowResult() {
+      stopRoundTimer();
+      elapsedSeconds = (performance.now() - roundStartTime) / 1000;
+      updateTimerDisplay();
+
+      document.getElementById('progress-bar').style.width = '100%';
+      document.getElementById('progress-text').textContent = `${QUESTIONS_PER_ROUND} / ${QUESTIONS_PER_ROUND} 問`;
+
+      const noMissCoins = isNoMiss ? NO_MISS_COIN : 0;
+      const timeBonus = calcTimeBonus(elapsedSeconds);
+      const totalEarned = noMissCoins + timeBonus;
+
+      if (totalEarned > 0) {
+        saveData.coins += totalEarned;
+        persistSave();
+      }
+
+      const modeLabel = currentMode === 'all81' ? '全81問ランダム' : `÷${currentMode} のだん`;
+      document.getElementById('result-mode-badge').textContent = `${modeLabel}（10問クリア）`;
+
+      const headline = document.getElementById('result-headline');
+      const subtext = document.getElementById('result-subtext');
+
+      if (isNoMiss && timeBonus === 30) {
+        headline.textContent = '⚡ ノーミス＆40秒以内！神タイム！';
+        subtext.textContent = 'スピードも正確さもパーフェクト！最大40コインゲット！';
+      } else if (isNoMiss) {
+        headline.textContent = '🌟 10問ノーミスせいかい！すごい！';
+        subtext.textContent = '次はさらに速いタイムでボーナスを狙ってみよう！';
+      } else {
+        headline.textContent = '💪 10問やりきったね！おつかれさま！';
+        subtext.textContent = '10問ノーミス達成で10コイン＋タイムボーナスがもらえるよ！';
+      }
+
+      document.getElementById('result-time').textContent = elapsedSeconds.toFixed(1);
+      const nomissEl = document.getElementById('result-nomiss');
+      nomissEl.textContent = isNoMiss ? '達成！（+10🪙）' : 'ミスあり（0🪙）';
+      nomissEl.className = isNoMiss
+        ? 'text-base sm:text-lg font-black text-emerald-900 mt-1'
+        : 'text-base sm:text-lg font-black text-rose-700 mt-1';
+
+      document.getElementById('result-earned').textContent = totalEarned;
+      document.getElementById('result-breakdown').textContent =
+        `ノーミス：${noMissCoins}🪙 ＋ タイムボーナス（${elapsedSeconds.toFixed(1)}秒）：+${timeBonus}🪙`;
+
+      const mistakesBox = document.getElementById('result-mistakes-box');
+      const mistakesListEl = document.getElementById('result-mistakes-list');
+
+      if (mistakesList.length > 0) {
+        mistakesBox.classList.remove('hidden');
+        mistakesListEl.innerHTML = mistakesList
+          .map(m => `<span class="bg-white border border-rose-200 text-rose-800 px-2.5 py-1 rounded-xl text-xs font-black">${m.dividend} ÷ ${m.divisor} = ${m.answer}</span>`)
+          .join('');
+      } else {
+        mistakesBox.classList.add('hidden');
+        mistakesListEl.innerHTML = '';
+      }
+
+      navigateTo('result');
+    }
+
+    function submitAnswer() {
+      if (currentScreen !== 'play' || isLocked || isCountingDown || !currentQuestion || inputBuffer === '') return;
+      const num = parseInt(inputBuffer, 10);
+      const card = document.getElementById('question-card');
+      const feedback = document.getElementById('feedback-msg');
+
+      card.classList.remove('anim-correct', 'anim-wrong');
+      void card.offsetWidth;
+
+      if (num === currentQuestion.answer) {
+        isLocked = true;
+        card.classList.add('anim-correct');
+        saveData.combo += 1;
+        saveData.mastered[`${currentQuestion.divisor}_${currentQuestion.answer}`] = true;
+        persistSave();
+
+        feedback.textContent = '🎉 せいかい！';
+        feedback.className = 'mt-5 h-6 text-sm font-black text-emerald-600 flex items-center justify-center';
+        renderStats();
+
+        setTimeout(() => {
+          if (currentIndex + 1 >= questionQueue.length) {
+            finishRoundAndShowResult();
+          } else {
+            loadQuestionAt(currentIndex + 1);
+          }
+        }, 420);
+      } else {
+        saveData.combo = 0;
+        isNoMiss = false;
+        updateNoMissBadge();
+        persistSave();
+        renderStats();
+
+        const key = `${currentQuestion.dividend}_${currentQuestion.divisor}`;
+        if (!recordedMistakeKeys.has(key)) {
+          recordedMistakeKeys.add(key);
+          mistakesList.push({ ...currentQuestion });
+        }
+
+        card.classList.add('anim-wrong');
+        feedback.textContent = `おしい！ ${currentQuestion.divisor} × □ ＝ ${currentQuestion.dividend} を考えてみよう`;
+        feedback.className = 'mt-5 h-6 text-sm font-bold text-rose-600 flex items-center justify-center';
+        inputBuffer = '';
+        updateAnswerBox();
+      }
+    }
+
+    function renderStats() {
+      const masteredCount = Object.keys(saveData.mastered).length;
+      const level = 1 + getTotalOwnedCount();
+
+      document.getElementById('coin-display').textContent = saveData.coins;
+      document.getElementById('combo-display').textContent = `${saveData.combo}連続`;
+      document.getElementById('mastered-count').textContent = `達成：${masteredCount} / 81`;
+
+      document.getElementById('home-coins').textContent = saveData.coins;
+      document.getElementById('home-level').textContent = level;
+      document.getElementById('home-mastered').textContent = masteredCount;
+
+      const shopCoins = document.getElementById('shop-coins');
+      if (shopCoins) shopCoins.textContent = saveData.coins;
+    }
+
+    function renderShop() {
+      const grid = document.getElementById('shop-grid');
+      if (!grid) return;
+      grid.innerHTML = '';
+
+      BUILDINGS.forEach(b => {
+        const ownedCount = getOwnedCount(b.id);
+        const canAfford = saveData.coins >= b.cost;
+
+        const box = document.createElement('div');
+        box.className = `rounded-2xl p-3.5 border text-center flex flex-col items-center justify-between gap-2.5 transition ${
+          canAfford
+            ? 'bg-amber-50/70 border-amber-300'
+            : 'bg-white border-slate-200'
+        }`;
+
+        box.innerHTML = `
+          <div class="w-full flex items-center justify-center py-1 bg-sky-50/70 rounded-xl border border-sky-100">
+            ${getBuildingSvg(b.id, 'w-16 h-16')}
+          </div>
+          <div class="space-y-1">
+            <div class="text-xs font-bold text-slate-800 leading-tight">${b.name}</div>
+            <div class="text-[10px] font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full inline-block">
+              所持：${ownedCount}個
+            </div>
+          </div>
+          <button type="button" onclick="buyBuilding('${b.id}')" ${canAfford ? '' : 'disabled'} class="w-full py-1.5 px-2 rounded-xl text-[11px] font-black transition ${
+            canAfford
+              ? 'bg-amber-500 hover:bg-amber-600 text-white cursor-pointer shadow-2xs'
+              : 'bg-slate-200 text-slate-400 cursor-not-allowed'
+          }">${b.cost.toLocaleString()} 🪙 で買う</button>
+        `;
+        grid.appendChild(box);
+      });
+    }
+
+    function buyBuilding(id) {
+      const b = BUILDINGS.find(item => item.id === id);
+      if (!b || saveData.coins < b.cost) return;
+      saveData.coins -= b.cost;
+      saveData.ownedCounts[id] = getOwnedCount(id) + 1;
+      selectedBuildingId = id;
+      selectedPlacedUid = null;
+      persistSave();
+      renderStats();
+      renderShop();
+      renderTown();
+    }
+
+    function renderTown() {
+      const totalOwned = getTotalOwnedCount();
+      const placedCount = saveData.placedItems.length;
+      const remCount = getTotalRemainingCount();
+      const level = 1 + totalOwned;
+      const titles = [
+        'はじまりの原っぱ',
+        'キャンプの丘',
+        'フルーツ通り',
+        'パンの香りする町',
+        'お花見のにぎわう町',
+        'おすし横丁',
+        'まなびの広がる町',
+        'どうぶつなかよし村',
+        'ほしぞらの見える町',
+        'わりざんタワーの町',
+        'クロックタウン',
+        'かがやくワリザンキングダム'
+      ];
+
+      document.getElementById('town-level').textContent = level;
+      document.getElementById('town-placed-count').textContent = placedCount;
+      document.getElementById('town-rem-count').textContent = remCount;
+      document.getElementById('town-title').textContent = titles[Math.min(totalOwned, titles.length - 1)];
+
+      const palette = document.getElementById('inventory-palette');
+      const guide = document.getElementById('town-guide-text');
+      const removeBtn = document.getElementById('remove-selected-btn');
+
+      if (selectedPlacedUid) {
+        const placedObj = saveData.placedItems.find(item => item.uid === selectedPlacedUid);
+        const pb = placedObj ? BUILDINGS.find(item => item.id === placedObj.buildingId) : null;
+        guide.textContent = `「${pb ? pb.name : ''}」を選択中！マップをタップすると移動できるよ`;
+        removeBtn.classList.remove('hidden');
+      } else if (selectedBuildingId) {
+        const sb = BUILDINGS.find(item => item.id === selectedBuildingId);
+        const rem = getRemainingCountForBuilding(selectedBuildingId);
+        guide.textContent = `「${sb ? sb.name : ''}」（残り${rem}個）を置く場所をマップでタップ／クリックしてね！`;
+        removeBtn.classList.add('hidden');
+      } else {
+        guide.textContent = '① 持ち物（残り1個以上）から建物をえらんで、下のマップをタップ／クリックして置こう！';
+        removeBtn.classList.add('hidden');
+      }
+
+      palette.innerHTML = '';
+      const ownedTypes = BUILDINGS.filter(b => getOwnedCount(b.id) > 0);
+
+      if (ownedTypes.length === 0) {
+        palette.innerHTML = '<span class="text-xs text-slate-400">まだ建物を持っていないよ。「ショップへ」で買ってみよう！</span>';
+      } else {
+        ownedTypes.forEach(b => {
+          const rem = getRemainingCountForBuilding(b.id);
+          const owned = getOwnedCount(b.id);
+          const isSelected = selectedBuildingId === b.id && rem > 0;
+
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.disabled = rem <= 0;
+          chip.onclick = () => selectInventoryBuilding(b.id);
+          chip.className = `px-2.5 py-1.5 rounded-xl border text-xs font-black flex items-center gap-1.5 transition ${
+            rem <= 0
+              ? 'bg-slate-100 text-slate-400 border-slate-200 opacity-65 cursor-not-allowed'
+              : isSelected
+              ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+              : 'bg-white text-slate-700 border-slate-300 hover:bg-indigo-50 cursor-pointer'
+          }`;
+          chip.innerHTML = `
+            ${getBuildingSvg(b.id, 'w-6 h-6')}
+            <span>${b.name}</span>
+            <span class="text-[10px] px-1.5 py-0.5 rounded-full ${
+              isSelected ? 'bg-white/20 text-white' : 'bg-emerald-50 text-emerald-700'
+            }">残り${rem}/${owned}</span>
+          `;
+          palette.appendChild(chip);
+        });
+      }
+
+      const layer = document.getElementById('placed-buildings-layer');
+      layer.innerHTML = '';
+
+      saveData.placedItems.forEach(item => {
+        const b = BUILDINGS.find(cand => cand.id === item.buildingId);
+        if (!b) return;
+
+        const isSelectedPlaced = selectedPlacedUid === item.uid;
+        const isJustPlaced = lastPlacedUid === item.uid;
+
+        const el = document.createElement('button');
+        el.type = 'button';
+        el.onclick = (ev) => {
+          ev.stopPropagation();
+          selectPlacedBuilding(item.uid);
+        };
+        el.style.left = `${item.xPct}%`;
+        el.style.top = `${item.yPct}%`;
+        el.style.transform = 'translate(-50%, -50%)';
+        el.className = `absolute flex flex-col items-center leading-none transition ${
+          isJustPlaced ? 'anim-placed' : ''
+        } ${
+          isSelectedPlaced
+            ? 'scale-110 z-20 drop-shadow-md'
+            : 'hover:scale-105 z-10 drop-shadow-xs'
+        }`;
+
+        el.innerHTML = `
+          ${getBuildingSvg(b.id, 'w-14 h-14 sm:w-20 sm:h-20')}
+          <span class="text-[10px] font-black mt-0.5 px-2 py-0.5 rounded-full whitespace-nowrap shadow-2xs ${
+            isSelectedPlaced
+              ? 'bg-indigo-600 text-white ring-2 ring-white'
+              : 'bg-white/90 text-slate-800 border border-slate-200'
+          }">${b.name}</span>
+        `;
+        layer.appendChild(el);
+      });
+      lastPlacedUid = null;
+    }
+
+    function selectInventoryBuilding(id) {
+      if (getRemainingCountForBuilding(id) <= 0) return;
+      selectedPlacedUid = null;
+      selectedBuildingId = selectedBuildingId === id ? null : id;
+      renderTown();
+    }
+
+    function selectPlacedBuilding(uid) {
+      selectedBuildingId = null;
+      selectedPlacedUid = selectedPlacedUid === uid ? null : uid;
+      renderTown();
+    }
+
+    function removeSelectedPlacedBuilding() {
+      if (!selectedPlacedUid) return;
+      const target = saveData.placedItems.find(item => item.uid === selectedPlacedUid);
+      saveData.placedItems = saveData.placedItems.filter(item => item.uid !== selectedPlacedUid);
+      if (target && getRemainingCountForBuilding(target.buildingId) > 0) {
+        selectedBuildingId = target.buildingId;
+      }
+      selectedPlacedUid = null;
+      persistSave();
+      renderTown();
+    }
+
+    function handleMapClick(event) {
+      const mapEl = document.getElementById('town-map');
+      const rect = mapEl.getBoundingClientRect();
+      const rawX = ((event.clientX - rect.left) / rect.width) * 100;
+      const rawY = ((event.clientY - rect.top) / rect.height) * 100;
+
+      const xPct = Math.max(8, Math.min(92, Number(rawX.toFixed(1))));
+      const yPct = Math.max(18, Math.min(84, Number(rawY.toFixed(1))));
+
+      if (selectedPlacedUid) {
+        const target = saveData.placedItems.find(item => item.uid === selectedPlacedUid);
+        if (target) {
+          target.xPct = xPct;
+          target.yPct = yPct;
+          lastPlacedUid = target.uid;
+          selectedPlacedUid = null;
+          persistSave();
+          renderTown();
+        }
+        return;
+      }
+
+      if (selectedBuildingId && getRemainingCountForBuilding(selectedBuildingId) > 0) {
+        const newUid = `${selectedBuildingId}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+        saveData.placedItems.push({
+          uid: newUid,
+          buildingId: selectedBuildingId,
+          xPct,
+          yPct
+        });
+        lastPlacedUid = newUid;
+        if (getRemainingCountForBuilding(selectedBuildingId) <= 0) {
+          selectedBuildingId = null;
+        }
+        persistSave();
+        renderTown();
+      }
+    }
+
+    function renderMasteryGrid() {
+      const container = document.getElementById('mastery-table');
+      container.innerHTML = '';
+
+      const corner = document.createElement('div');
+      corner.className = 'py-2 font-black text-slate-400 bg-slate-50 rounded';
+      corner.textContent = '÷';
+      container.appendChild(corner);
+
+      for (let d = 1; d <= 9; d++) {
+        const th = document.createElement('div');
+        th.className = 'py-2 font-black text-indigo-700 bg-indigo-50 rounded';
+        th.textContent = `÷${d}`;
+        container.appendChild(th);
+      }
+
+      for (let q = 1; q <= 9; q++) {
+        const rowHead = document.createElement('div');
+        rowHead.className = 'py-2 font-black text-slate-600 bg-slate-50 rounded flex items-center justify-center';
+        rowHead.textContent = `=${q}`;
+        container.appendChild(rowHead);
+
+        for (let d = 1; d <= 9; d++) {
+          const isDone = Boolean(saveData.mastered[`${d}_${q}`]);
+          const cell = document.createElement('div');
+          cell.className = `py-1.5 px-1 rounded font-bold text-xs flex flex-col items-center justify-center leading-tight ${
+            isDone
+              ? 'bg-emerald-500 text-white shadow-2xs'
+              : 'bg-slate-100 text-slate-400'
+          }`;
+          cell.innerHTML = `
+            <span>${d * q}÷${d}</span>
+            <span class="text-[11px] mt-0.5 ${isDone ? 'text-amber-200' : 'text-slate-300'}">${isDone ? '★' : '☆'}</span>
+          `;
+          container.appendChild(cell);
+        }
+      }
+    }
+
+    function resetProgress() {
+      if (!confirm('コイン・建物・配置・81マス達成表の記録をすべてリセットしますか？')) return;
+      saveData = { coins: 0, combo: 0, mastered: {}, ownedCounts: {}, placedItems: [] };
+      selectedBuildingId = null;
+      selectedPlacedUid = null;
+      persistSave();
+      renderHomeDivisorButtons();
+      renderStats();
+      renderShop();
+      renderTown();
+      renderMasteryGrid();
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (currentScreen !== 'play' || isCountingDown) return;
+      if (e.key >= '0' && e.key <= '9') {
+        pressDigit(e.key);
+      } else if (e.key === 'Backspace' || e.key === 'Delete') {
+        clearDigit();
+      } else if (e.key === 'Enter') {
+        submitAnswer();
+      }
+    });
+
+    loadSave();
+    renderHomeDivisorButtons();
+    buildQueue();
+    loadQuestionAt(0);
+    navigateTo('home');
+  </script>
+</body>
+</html>
