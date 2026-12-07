@@ -325,11 +325,11 @@
       </div>
     </section>
 
-    <!-- ③ マイタウン（自由配置）画面 -->
-    <section id="screen-town" class="hidden flex-1 w-full mx-auto flex flex-col gap-4">
-      <div class="bg-white rounded-3xl border border-slate-200 p-4 sm:p-6 shadow-sm flex-1 flex flex-col justify-between gap-4">
-        <div class="space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+<!-- ③ マイタウン（自由配置）画面 -->
+    <section id="screen-town" class="hidden flex-1 w-full mx-auto flex flex-col gap-3">
+      <div class="bg-white rounded-3xl border border-slate-200 p-4 sm:p-5 shadow-sm flex-1 flex flex-col justify-between gap-3">
+        <div class="flex-1 flex flex-col gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-2.5">
             <div>
               <span class="text-xs font-black text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-full">
                 タウン Lv.<span id="town-level">1</span>（配置中：<span id="town-placed-count">0</span> / 残り置ける：<span id="town-rem-count">0</span>）
@@ -350,7 +350,7 @@
           </div>
 
           <!-- 持ち物パレット（置く建物を選ぶ） -->
-          <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-3 space-y-2">
+          <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-2.5 space-y-1.5">
             <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-600">
               <span id="town-guide-text">① 持ち物から建物をえらんで、下のマップをタップ／クリックして置こう！</span>
               <button type="button" id="remove-selected-btn" onclick="removeSelectedPlacedBuilding()" class="hidden text-rose-600 hover:underline font-black">
@@ -362,13 +362,13 @@
             </div>
           </div>
 
-          <!-- 自由配置マップ -->
-          <div id="town-map" onclick="handleMapClick(event)" class="relative w-full h-72 sm:h-96 rounded-3xl border-2 border-emerald-300 bg-gradient-to-b from-sky-200 via-sky-100 to-emerald-200 overflow-hidden select-none cursor-crosshair shadow-inner">
-            <!-- 空と丘と道路の装飾 -->
+          <!-- 自由配置マップ（大きく広く） -->
+          <div id="town-map" onclick="handleMapClick(event)" class="relative w-full flex-1 min-h-[420px] sm:min-h-[540px] lg:min-h-[600px] rounded-3xl border-2 border-emerald-300 bg-gradient-to-b from-sky-200 via-sky-100 to-emerald-200 overflow-hidden select-none cursor-crosshair shadow-inner">
+            <!-- 空と広々とした原っぱと小道の装飾 -->
             <div class="pointer-events-none absolute top-4 left-6 text-3xl opacity-80">☁️</div>
             <div class="pointer-events-none absolute top-7 right-10 text-2xl opacity-75">☁️</div>
-            <div class="pointer-events-none absolute inset-x-0 bottom-0 h-44 sm:h-52 bg-gradient-to-t from-emerald-400/75 via-emerald-300/60 to-emerald-200/40 rounded-t-[35%]"></div>
-            <div class="pointer-events-none absolute inset-x-0 bottom-12 h-5 bg-amber-100/75 border-y border-amber-200/70"></div>
+            <div class="pointer-events-none absolute inset-x-0 bottom-0 h-[72%] bg-gradient-to-t from-emerald-500/75 via-emerald-300/65 to-emerald-200/50 rounded-t-[28%]"></div>
+            <div class="pointer-events-none absolute inset-x-0 bottom-14 h-6 bg-amber-100/80 border-y border-amber-200/80"></div>
 
             <!-- 配置された建物レイヤー -->
             <div id="placed-buildings-layer" class="absolute inset-0">
@@ -377,7 +377,7 @@
           </div>
         </div>
 
-        <div class="pt-3 border-t border-slate-100 text-[11px] text-slate-400 flex flex-wrap items-center justify-between gap-2">
+        <div class="pt-2 border-t border-slate-100 text-[11px] text-slate-400 flex flex-wrap items-center justify-between gap-2">
           <span>※ 同じ建物も買った数だけ何個でも置けます。置いた建物をタップして移動・しまう操作ができます</span>
           <div class="flex items-center gap-3">
             <button type="button" onclick="navigateTo('home')" class="text-indigo-600 hover:underline font-bold">① ホームへ戻る</button>
@@ -1251,8 +1251,8 @@
       const rawX = ((event.clientX - rect.left) / rect.width) * 100;
       const rawY = ((event.clientY - rect.top) / rect.height) * 100;
 
-      const xPct = Math.max(8, Math.min(92, Number(rawX.toFixed(1))));
-      const yPct = Math.max(18, Math.min(84, Number(rawY.toFixed(1))));
+      const xPct = Math.max(6, Math.min(94, Number(rawX.toFixed(1))));
+      const yPct = Math.max(22, Math.min(88, Number(rawY.toFixed(1))));
 
       if (selectedPlacedUid) {
         const target = saveData.placedItems.find(item => item.uid === selectedPlacedUid);
