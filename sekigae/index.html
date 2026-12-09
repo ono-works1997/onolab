@@ -142,7 +142,6 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
       <div class="flex items-center gap-3">
         <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-xs">
-          <!-- グリッドアイコン SVG -->
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
             <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
@@ -330,7 +329,7 @@
             <span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[11px] font-bold">先生専用・非公開画面</span>
             <h2 class="text-base sm:text-lg font-bold text-slate-800">クラス名簿・配慮条件（裏設定）</h2>
           </div>
-          <p class="text-xs text-slate-500 mt-1">ここで設定した固定席やNGペアの情報は、メインの座席表画面には一切表示されません。<br>※ただしモニター接続時は注意！！</p>
+          <p class="text-xs text-slate-500 mt-1">ここで設定した固定席やNGペア・列指定の情報は、メインの座席表画面には一切表示されません。<br>※ただしモニター接続時は注意！！</p>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
@@ -460,11 +459,41 @@
                 </div>
               </label>
 
+              <!-- 列ごとの男女指定ルール -->
+              <div class="rounded-xl border border-slate-200 transition overflow-hidden">
+                <label class="flex items-center gap-2.5 p-2.5 cursor-pointer hover:bg-slate-50 transition">
+                  <input type="radio" name="gender-rule" value="column_custom" onchange="updateGenderRule(this.value)" class="text-blue-600 focus:ring-blue-500">
+                  <div>
+                    <div class="text-xs font-bold text-slate-800">男女別の列（列ごとに男子・女子・フリーを指定）</div>
+                    <div class="text-[11px] text-slate-500">1列目は男子、2列目は女子、3列目はフリーのように列単位で指定します</div>
+                  </div>
+                </label>
+
+                <!-- 列ごとの指定ボタン群（column_custom選択時に展開） -->
+                <div id="column-gender-config" class="hidden bg-slate-50 border-t border-slate-200 p-3 space-y-2">
+                  <div class="flex items-center justify-between text-[11px] text-slate-500">
+                    <span>各列をクリックして切替（黒板が上・左から1列目）</span>
+                    <button type="button" onclick="resetColumnGenders()" class="text-blue-600 hover:underline font-semibold">すべてフリーに戻す</button>
+                  </div>
+                  <div id="column-gender-buttons" class="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+                    <!-- JSで動的生成 -->
+                  </div>
+                </div>
+              </div>
+
+              <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 transition">
+                <input type="radio" name="gender-rule" value="column_alternate" onchange="updateGenderRule(this.value)" class="text-blue-600 focus:ring-blue-500">
+                <div>
+                  <div class="text-xs font-bold text-slate-800">男女同列（縦列内で男女交互）</div>
+                  <div class="text-[11px] text-slate-500">同じ縦列（前後）の中で男女が交互になるよう配置します</div>
+                </div>
+              </label>
+
               <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 transition">
                 <input type="radio" name="gender-rule" value="checkerboard" onchange="updateGenderRule(this.value)" class="text-blue-600 focus:ring-blue-500">
                 <div>
                   <div class="text-xs font-bold text-slate-800">男女交互（市松模様）</div>
-                  <div class="text-[11px] text-slate-500">前後左右で男女が交互になるよう優先配置します</div>
+                  <div class="text-[11px] text-slate-500">前後左右の4方向すべてで男女が交互になるよう優先配置します</div>
                 </div>
               </label>
 
@@ -502,7 +531,8 @@
       students: [],           // { id, number, name, gender: 'M'|'F'|'', area: 'none'|'front'|'back'|'window'|'corridor' }
       pinnedSeats: {},        // { [seatIndex]: studentId }
       ngPairs: [],            // [ [studentIdA, studentIdB], ... ]
-      genderRule: 'random',   // 'random' | 'checkerboard' | 'pair'
+      genderRule: 'random',   // 'random' | 'column_custom' | 'column_alternate' | 'checkerboard' | 'pair'
+      columnGenders: [],      // 列ごとの性別指定配列: ['M' | 'F' | 'free', ...]
       assignments: {},        // { [seatIndex]: studentId } 現在の座席配置結果
       isTeacherView: false,   // false: 黒板が上（生徒視点）, true: 黒板が下（教卓視点・180度反転）
       isWindowLeft: true,     // true: 黒板に向かって左が窓側, false: 右が窓側
@@ -518,8 +548,8 @@
     // 初期化処理
     window.addEventListener('DOMContentLoaded', () => {
       loadState();
+      ensureColumnGendersLength();
       if (appState.students.length === 0) {
-        // 初回起動時はサンプル35名を自動セットしてすぐ触れる状態にする
         loadSampleData(true);
       }
       syncInputsFromState();
@@ -527,7 +557,18 @@
       updatePrintDate();
     });
 
-    // 印刷用日付のセット
+    function ensureColumnGendersLength() {
+      if (!Array.isArray(appState.columnGenders)) {
+        appState.columnGenders = [];
+      }
+      while (appState.columnGenders.length < appState.cols) {
+        appState.columnGenders.push('free');
+      }
+      if (appState.columnGenders.length > appState.cols) {
+        appState.columnGenders = appState.columnGenders.slice(0, appState.cols);
+      }
+    }
+
     function updatePrintDate() {
       const now = new Date();
       const el = document.getElementById('print-date-label');
@@ -536,20 +577,22 @@
       }
     }
 
-    // localStorageから読み込み
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
           appState = { ...appState, ...parsed };
+          // 旧バージョンデータ（column_gender）があれば新形式へ移行
+          if (appState.genderRule === 'column_gender') {
+            appState.genderRule = 'column_custom';
+          }
         }
       } catch (e) {
         console.error('保存データの読み込みに失敗しました:', e);
       }
     }
 
-    // localStorageへ保存
     function saveState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
@@ -558,7 +601,6 @@
       }
     }
 
-    // UI入力フォームに状態を同期
     function syncInputsFromState() {
       document.getElementById('input-cols').value = appState.cols;
       document.getElementById('input-rows').value = appState.rows;
@@ -566,9 +608,9 @@
       radios.forEach(r => {
         r.checked = (r.value === appState.genderRule);
       });
+      renderColumnGenderUI();
     }
 
-    // 全体再描画
     function renderAll() {
       updateCapacityBadge();
       renderSeatingGrid();
@@ -576,6 +618,7 @@
       renderMiniPinGrid();
       renderNgPairSelects();
       renderNgPairList();
+      renderColumnGenderUI();
       updatePerspectiveUI();
     }
 
@@ -598,7 +641,6 @@
         renderSeatingGrid();
         updateCapacityBadge();
       } else {
-        // レイアウト編集中なら自動解除
         if (isLayoutEditMode) toggleLayoutEdit();
         mainView.classList.add('hidden');
         settingsView.classList.remove('hidden');
@@ -608,10 +650,10 @@
         renderMiniPinGrid();
         renderNgPairSelects();
         renderNgPairList();
+        renderColumnGenderUI();
       }
     }
 
-    // トースト通知表示（alert()の代替）
     function showToast(message, type = 'info') {
       const container = document.getElementById('toast-container');
       const toast = document.createElement('div');
@@ -635,7 +677,6 @@
       }, 3600);
     }
 
-    // 確認ダイアログ表示（confirm()の代替）
     function showConfirm(title, message, onConfirm) {
       const modal = document.getElementById('confirm-modal');
       document.getElementById('confirm-title').textContent = title;
@@ -676,9 +717,9 @@
 
       appState.cols = cols;
       appState.rows = rows;
+      ensureColumnGendersLength();
 
       const maxIndex = cols * rows;
-      // 範囲外になった無効席・固定席・配置をクリーンアップ
       appState.disabledSeats = appState.disabledSeats.filter(idx => idx < maxIndex);
       Object.keys(appState.pinnedSeats).forEach(k => {
         if (parseInt(k, 10) >= maxIndex) delete appState.pinnedSeats[k];
@@ -717,7 +758,6 @@
         appState.disabledSeats.splice(pos, 1);
       } else {
         appState.disabledSeats.push(seatIndex);
-        // 無効化された席に固定・配置があれば解除
         delete appState.pinnedSeats[seatIndex];
         delete appState.assignments[seatIndex];
       }
@@ -777,16 +817,11 @@
         label.textContent = '視点: 黒板が上（生徒視点）';
       }
 
-      // 窓側・廊下側ラベル（先生視点で180度回転したときは左右も反転）
       const effectiveWindowLeft = appState.isTeacherView ? !appState.isWindowLeft : appState.isWindowLeft;
       document.getElementById('left-side-label').textContent = effectiveWindowLeft ? '窓 側' : '廊 下 側';
       document.getElementById('right-side-label').textContent = effectiveWindowLeft ? '廊 下 側' : '窓 側';
     }
 
-    /**
-- メイン座席グリッドの描画
-- 注意：配慮条件（固定・NGペア等）の情報は生徒公開用画面のため一切描画しない
-     */
     function renderSeatingGrid() {
       const grid = document.getElementById('seating-grid');
       grid.style.gridTemplateColumns = `repeat(${appState.cols}, minmax(0, 1fr))`;
@@ -795,7 +830,6 @@
       const total = appState.rows * appState.cols;
       const studentMap = new Map(appState.students.map(s => [s.id, s]));
 
-      // 表示順序（先生視点の場合は180度回転＝逆順）
       const displayIndices = [];
       if (appState.isTeacherView) {
         for (let i = total - 1; i >= 0; i--) displayIndices.push(i);
@@ -813,14 +847,12 @@
         cell.dataset.seatIndex = seatIdx;
 
         if (isDisabled) {
-          // 無効席（通路・空き机）
           cell.className = `seat-card seat-disabled rounded-xl border border-dashed border-slate-300 bg-slate-100/70 min-h-[68px] sm:min-h-[78px] flex flex-col items-center justify-center text-slate-400 text-[11px] ${isLayoutEditMode ? 'cursor-pointer hover:bg-amber-50 hover:border-amber-400' : ''}`;
           cell.innerHTML = isLayoutEditMode ? '<span>空き席</span><span class="text-[10px]">(クリックで有効化)</span>' : '<span>—</span>';
           if (isLayoutEditMode) {
             cell.onclick = () => toggleSeatDisabled(seatIdx);
           }
         } else if (isLayoutEditMode) {
-          // レイアウト編集モード中の有効席
           cell.className = 'seat-card rounded-xl border-2 border-blue-200 bg-blue-50/40 min-h-[68px] sm:min-h-[78px] flex flex-col items-center justify-center cursor-pointer hover:bg-amber-50 hover:border-amber-400 text-slate-600 p-1 text-center';
           const r = Math.floor(seatIdx / appState.cols) + 1;
           const c = (seatIdx % appState.cols) + 1;
@@ -831,7 +863,6 @@
           `;
           cell.onclick = () => toggleSeatDisabled(seatIdx);
         } else if (student && isHiddenCard) {
-          // カードめくりモードで裏向き状態
           cell.className = 'seat-card card-hidden rounded-xl border min-h-[68px] sm:min-h-[78px] flex flex-col items-center justify-center p-2 shadow-xs';
           cell.innerHTML = `
             <span class="text-lg sm:text-xl font-bold tracking-wider">？</span>
@@ -839,7 +870,6 @@
           `;
           cell.onclick = () => revealSingleCard(seatIdx);
         } else if (student) {
-          // 生徒が配置された通常表示カード（ドラッグ＆ドロップ入れ替え対応）
           cell.className = 'seat-card rounded-xl border border-slate-300 bg-white min-h-[68px] sm:min-h-[78px] flex flex-col items-center justify-center p-1.5 sm:p-2 text-center shadow-2xs cursor-grab active:cursor-grabbing';
           cell.draggable = true;
           cell.innerHTML = `
@@ -848,10 +878,8 @@
           `;
           attachDragAndDropEvents(cell, seatIdx);
         } else {
-          // 空席（まだ席替え前の状態）
           cell.className = 'seat-card rounded-xl border border-slate-200 bg-slate-50/60 min-h-[68px] sm:min-h-[78px] flex flex-col items-center justify-center p-2 text-slate-300';
           cell.innerHTML = `<span class="text-xs">空席</span>`;
-          // 空席へもドロップできるようにする
           attachDropTargetEvents(cell, seatIdx);
         }
 
@@ -861,9 +889,6 @@
       updateRevealControlsVisibility();
     }
 
-    /**
-- ドラッグ＆ドロップによる手動座席入れ替え
-     */
     function attachDragAndDropEvents(el, seatIdx) {
       el.addEventListener('dragstart', (e) => {
         if (isShuffling || isLayoutEditMode) {
@@ -900,7 +925,6 @@
         el.classList.remove('drag-over');
         if (draggedSeatIndex === null || draggedSeatIndex === targetSeatIdx) return;
 
-        // 2つの席の生徒を入れ替え
         const temp = appState.assignments[draggedSeatIndex];
         if (appState.assignments[targetSeatIdx]) {
           appState.assignments[draggedSeatIndex] = appState.assignments[targetSeatIdx];
@@ -922,7 +946,7 @@
 
     /**
 - ============================================================================
-- 配慮条件（固定席・エリア・NGペア・男女比）を満たす席替えアルゴリズム
+- 配慮条件（固定席・エリア・NGペア・列ごとの男女指定）を満たす席替えアルゴリズム
 - ============================================================================
      */
     function handleStartSeating() {
@@ -952,7 +976,6 @@
         runPresentationAnimation(result.assignments, result.warnings);
       };
 
-      // すでに配置が存在する場合は確認ポップアップ
       if (Object.keys(appState.assignments).length > 0) {
         showConfirm(
           '席替えの実行確認',
@@ -964,13 +987,11 @@
       }
     }
 
-    /**
-- 条件充足探索アルゴリズム（最大3000回試行してペナルティ最小の解を採用）
-     */
     function computeOptimalSeating(validSeatIndices) {
       const students = [...appState.students];
       const cols = appState.cols;
       const rows = appState.rows;
+      ensureColumnGendersLength();
 
       // 1. ピンポイント固定席の整理
       const fixedSeatToStudent = {};
@@ -992,7 +1013,6 @@
       validSeatIndices.forEach(sIdx => {
         const r = Math.floor(sIdx / cols);
         const c = sIdx % cols;
-        // 窓側が左(true)ならcが小さい方が窓側、右(false)ならcが大きい方が窓側
         const isWindowSide = appState.isWindowLeft ? (c <= 1) : (c >= cols - 2);
         const isCorridorSide = appState.isWindowLeft ? (c >= cols - 2) : (c <= 1);
         seatInfo[sIdx] = {
@@ -1015,7 +1035,7 @@
           studentToSeat[stId] = parseInt(sIdx, 10);
         });
 
-        // A. NGペアチェック（上下左右＋斜めの8方向隣接＝行差<=1 かつ 列差<=1）
+        // A. NGペアチェック（上下左右＋斜めの8方向隣接）
         for (const [idA, idB] of appState.ngPairs) {
           const seatA = studentToSeat[idA];
           const seatB = studentToSeat[idB];
@@ -1023,7 +1043,7 @@
             const infoA = seatInfo[seatA];
             const infoB = seatInfo[seatB];
             if (Math.abs(infoA.r - infoB.r) <= 1 && Math.abs(infoA.c - infoB.c) <= 1) {
-              penalty += 1000; // 最重要ペナルティ
+              penalty += 1000;
             }
           }
         }
@@ -1031,7 +1051,7 @@
         // B. エリア指定チェック
         for (const [sIdxStr, stId] of Object.entries(assignMap)) {
           const sIdx = parseInt(sIdxStr, 10);
-          if (sIdx in fixedSeatToStudent) continue; // ピンポイント固定優先
+          if (sIdx in fixedSeatToStudent) continue;
           const st = studentMap.get(stId);
           const info = seatInfo[sIdx];
           if (!st || !st.area || st.area === 'none') continue;
@@ -1043,13 +1063,39 @@
         }
 
         // C. 性別配置ルールチェック
-        if (appState.genderRule === 'checkerboard') {
+        if (appState.genderRule === 'column_custom') {
+          // 先生が指定した列ごとの性別（'M' | 'F' | 'free'）と一致しない場合にペナルティ
+          for (const [sIdxStr, stId] of Object.entries(assignMap)) {
+            const sIdx = parseInt(sIdxStr, 10);
+            if (sIdx in fixedSeatToStudent) continue;
+            const st = studentMap.get(stId);
+            if (!st || (st.gender !== 'M' && st.gender !== 'F')) continue;
+            const { c } = seatInfo[sIdx];
+            const colRule = appState.columnGenders[c] || 'free';
+            if (colRule !== 'free' && st.gender !== colRule) {
+              penalty += 80;
+            }
+          }
+        } else if (appState.genderRule === 'column_alternate') {
+          // 同じ縦列内で前後が同性ならペナルティ
           for (const [sIdxStr, stId] of Object.entries(assignMap)) {
             const sIdx = parseInt(sIdxStr, 10);
             const st = studentMap.get(stId);
             if (!st || !st.gender) continue;
             const { r, c } = seatInfo[sIdx];
-            // 右隣・下隣と同性ならペナルティ
+            const downIdx = (r + 1 < rows) ? (r + 1) * cols + c : -1;
+            if (downIdx in assignMap) {
+              const dSt = studentMap.get(assignMap[downIdx]);
+              if (dSt && dSt.gender === st.gender) penalty += 30;
+            }
+          }
+        } else if (appState.genderRule === 'checkerboard') {
+          // 前後左右で男女交互（市松模様）
+          for (const [sIdxStr, stId] of Object.entries(assignMap)) {
+            const sIdx = parseInt(sIdxStr, 10);
+            const st = studentMap.get(stId);
+            if (!st || !st.gender) continue;
+            const { r, c } = seatInfo[sIdx];
             const rightIdx = (c + 1 < cols) ? r * cols + (c + 1) : -1;
             const downIdx = (r + 1 < rows) ? (r + 1) * cols + c : -1;
             if (rightIdx in assignMap) {
@@ -1062,7 +1108,7 @@
             }
           }
         } else if (appState.genderRule === 'pair') {
-          // 横並びペア（偶数列と奇数列のペア）で同性ならペナルティ
+          // 横並びペア（1-2列目、3-4列目…）で同性ならペナルティ
           for (const [sIdxStr, stId] of Object.entries(assignMap)) {
             const sIdx = parseInt(sIdxStr, 10);
             const { r, c } = seatInfo[sIdx];
@@ -1084,17 +1130,15 @@
 
       let bestAssignment = null;
       let bestPenalty = Infinity;
-      const MAX_TRIALS = 3000;
+      const MAX_TRIALS = 4500;
 
       for (let t = 0; t < MAX_TRIALS; t++) {
-        // シャッフル（Fisher-Yates）
         const shuffledStudents = [...unfixedStudents];
         for (let i = shuffledStudents.length - 1; i > 0; i--) {
           const j = Math.floor(Math.random() * (i + 1));
           [shuffledStudents[i], shuffledStudents[j]] = [shuffledStudents[j], shuffledStudents[i]];
         }
 
-        // 空き席もシャッフル（生徒数より有効席が多い場合に空席位置もランダムにする）
         const shuffledSeats = [...unfixedSeats];
         for (let i = shuffledSeats.length - 1; i > 0; i--) {
           const j = Math.floor(Math.random() * (i + 1));
@@ -1110,7 +1154,7 @@
         if (p < bestPenalty) {
           bestPenalty = p;
           bestAssignment = candidate;
-          if (p === 0) break; // 完全条件一致が見つかったら即終了
+          if (p === 0) break;
         }
       }
 
@@ -1119,6 +1163,8 @@
         warnings.push('一部のNGペア条件を回避できませんでした（座席数や固定席の都合上）');
       } else if (bestPenalty >= 200) {
         warnings.push('一部のエリア希望を満たせない生徒がいます');
+      } else if (appState.genderRule === 'column_custom' && bestPenalty >= 80) {
+        warnings.push('列の座席数と男女の人数差により、一部指定と異なる列に配置された生徒がいます');
       }
 
       return { assignments: bestAssignment, warnings };
@@ -1132,7 +1178,6 @@
       appState.hiddenSeats = [];
 
       if (mode === 'instant') {
-        // 1. 即決モード：一発表示
         appState.assignments = finalAssignments;
         saveState();
         renderSeatingGrid();
@@ -1140,7 +1185,6 @@
         notifyCompletion(warnings);
 
       } else if (mode === 'reveal') {
-        // 3. カードめくりモード：全席裏向き（「？」）でセット
         appState.assignments = finalAssignments;
         appState.hiddenSeats = Object.keys(finalAssignments).map(k => parseInt(k, 10));
         saveState();
@@ -1148,7 +1192,6 @@
         showToast('カードめくりモードで配置しました！クリックまたは「次の1行を開く」で発表できます。', 'info');
 
       } else {
-        // 2. ドキドキモード：約3秒間の高速シャッフル演出（固定席も含め全員シャッフル表示してバレ防止）
         isShuffling = true;
         const startBtn = document.getElementById('btn-start-seating');
         startBtn.disabled = true;
@@ -1157,7 +1200,6 @@
         const activeSeatIndices = Object.keys(finalAssignments).map(k => parseInt(k, 10));
         const allNames = appState.students.map(s => ({ number: s.number, name: s.name }));
 
-        // 初期の仮描画
         appState.assignments = finalAssignments;
         renderSeatingGrid();
 
@@ -1214,7 +1256,6 @@
       }
     }
 
-    // カードめくりモード操作
     function revealSingleCard(seatIdx) {
       appState.hiddenSeats = appState.hiddenSeats.filter(idx => idx !== seatIdx);
       saveState();
@@ -1225,7 +1266,6 @@
 
     function revealNextRow() {
       if (appState.hiddenSeats.length === 0) return;
-      // 現在の視点で一番上から順に未オープン行を探して開く
       const cols = appState.cols;
       const rows = appState.rows;
       const rowOrder = [];
@@ -1281,7 +1321,6 @@
 - ============================================================================
      */
 
-    // Excel・スプレッドシートからの一括コピペ取り込み
     function importFromPaste(overwrite) {
       const raw = document.getElementById('paste-textarea').value.trim();
       if (!raw) {
@@ -1293,7 +1332,6 @@
       const parsedStudents = [];
 
       lines.forEach((line, idx) => {
-        // タブまたは全角/半角スペース・カンマ区切りを判別
         const parts = line.includes('\t')
           ? line.split('\t').map(p => p.trim())
           : line.split(/[,，]/).map(p => p.trim());
@@ -1303,11 +1341,9 @@
         let gender = '';
 
         if (parts.length === 1) {
-          // 名前のみ1列
           number = String(overwrite ? idx + 1 : appState.students.length + idx + 1);
           name = parts[0];
         } else if (parts.length === 2) {
-          // 「番号 名前」または「名前 性別」を自動判定
           if (/^(男|女|M|F|m|f|男子|女子)$/.test(parts[1])) {
             number = String(overwrite ? idx + 1 : appState.students.length + idx + 1);
             name = parts[0];
@@ -1317,7 +1353,6 @@
             name = parts[1];
           }
         } else {
-          // 3列以上：番号・氏名・性別
           number = parts[0];
           name = parts[1];
           gender = normalizeGender(parts[2]);
@@ -1389,7 +1424,6 @@
 
     function deleteStudent(id) {
       appState.students = appState.students.filter(s => s.id !== id);
-      // 関連する固定席・NGペア・配置も削除
       Object.keys(appState.pinnedSeats).forEach(k => {
         if (appState.pinnedSeats[k] === id) delete appState.pinnedSeats[k];
       });
@@ -1402,7 +1436,6 @@
       renderAll();
     }
 
-    // 登録済み名簿一覧テーブルの描画
     function renderStudentTable() {
       const tbody = document.getElementById('student-table-body');
       document.getElementById('settings-student-count').textContent = appState.students.length;
@@ -1451,9 +1484,6 @@
       });
     }
 
-    /**
-- B. ピンポイント席固定（ミニプレビュー & モーダル）
-     */
     function renderMiniPinGrid() {
       const grid = document.getElementById('mini-pin-grid');
       grid.style.gridTemplateColumns = `repeat(${appState.cols}, minmax(0, 1fr))`;
@@ -1528,7 +1558,6 @@
       if (currentPinTargetSeat === null) return;
       const selectedStudentId = document.getElementById('pin-student-select').value;
 
-      // 同じ生徒が他の席にすでに固定されていたら解除（1人1席）
       if (selectedStudentId) {
         Object.keys(appState.pinnedSeats).forEach(k => {
           if (appState.pinnedSeats[k] === selectedStudentId) {
@@ -1546,9 +1575,6 @@
       showToast('座席の固定設定を保存しました', 'success');
     }
 
-    /**
-- C. NGペア（離す）設定
-     */
     function renderNgPairSelects() {
       const selA = document.getElementById('ng-student-a');
       const selB = document.getElementById('ng-student-b');
@@ -1573,7 +1599,6 @@
         return;
       }
 
-      // 重複チェック
       const exists = appState.ngPairs.some(
         ([a, b]) => (a === idA && b === idB) || (a === idB && b === idA)
       );
@@ -1625,24 +1650,85 @@
     }
 
     /**
-- D. 性別配置ルール更新
+- D. 性別配置ルール更新＆列ごとの男女指定ボタンUI
      */
     function updateGenderRule(val) {
       appState.genderRule = val;
       saveState();
+      renderColumnGenderUI();
     }
 
-    /**
-- サンプル名簿（35名）の読み込み & 全データ初期化（共有PC対策）
-     */
+    function renderColumnGenderUI() {
+      const configBox = document.getElementById('column-gender-config');
+      const buttonsContainer = document.getElementById('column-gender-buttons');
+      if (!configBox || !buttonsContainer) return;
+
+      if (appState.genderRule === 'column_custom') {
+        configBox.classList.remove('hidden');
+      } else {
+        configBox.classList.add('hidden');
+        return;
+      }
+
+      ensureColumnGendersLength();
+      buttonsContainer.innerHTML = '';
+
+      for (let c = 0; c < appState.cols; c++) {
+        const mode = appState.columnGenders[c] || 'free';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => cycleColumnGender(c);
+
+        if (mode === 'M') {
+          btn.className = 'py-2 px-1 rounded-lg border-2 border-blue-500 bg-blue-50 text-blue-800 flex flex-col items-center justify-center transition shadow-2xs';
+          btn.innerHTML = `
+            <span class="text-[10px] font-bold text-blue-500">${c + 1}列目</span>
+            <span class="text-xs font-extrabold mt-0.5">男子</span>
+          `;
+        } else if (mode === 'F') {
+          btn.className = 'py-2 px-1 rounded-lg border-2 border-rose-400 bg-rose-50 text-rose-800 flex flex-col items-center justify-center transition shadow-2xs';
+          btn.innerHTML = `
+            <span class="text-[10px] font-bold text-rose-400">${c + 1}列目</span>
+            <span class="text-xs font-extrabold mt-0.5">女子</span>
+          `;
+        } else {
+          btn.className = 'py-2 px-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-600 flex flex-col items-center justify-center transition';
+          btn.innerHTML = `
+            <span class="text-[10px] font-semibold text-slate-400">${c + 1}列目</span>
+            <span class="text-xs font-bold mt-0.5">フリー</span>
+          `;
+        }
+
+        buttonsContainer.appendChild(btn);
+      }
+    }
+
+    function cycleColumnGender(colIdx) {
+      ensureColumnGendersLength();
+      const order = ['free', 'M', 'F'];
+      const current = appState.columnGenders[colIdx] || 'free';
+      const next = order[(order.indexOf(current) + 1) % order.length];
+      appState.columnGenders[colIdx] = next;
+      saveState();
+      renderColumnGenderUI();
+    }
+
+    function resetColumnGenders() {
+      appState.columnGenders = new Array(appState.cols).fill('free');
+      saveState();
+      renderColumnGenderUI();
+      showToast('すべての列を「フリー」に戻しました', 'info');
+    }
+
     function loadSampleData(silent = false) {
       const sampleList = [];
 
       appState.rows = 6;
       appState.cols = 6;
-      appState.disabledSeats = [35]; // 6×6の最後1マスを空き席にして35席ぴったりに調整
+      appState.disabledSeats = [35];
       appState.pinnedSeats = {};
       appState.ngPairs = [];
+      appState.columnGenders = new Array(6).fill('free');
       appState.assignments = {};
       appState.hiddenSeats = [];
       appState.students = sampleList.map(([num, name, gender], i) => ({
@@ -1661,7 +1747,7 @@
     function confirmResetAllData() {
       showConfirm(
         '全データの完全消去',
-        '登録されている名簿・固定席・NGペア・座席配置をすべて消去します。共有PCでの利用後などに便利です。よろしいですか？',
+        '登録されている名簿・固定席・NGペア・列指定・座席配置をすべて消去します。共有PCでの利用後などに便利です。よろしいですか？',
         () => {
           localStorage.removeItem(STORAGE_KEY);
           appState = {
@@ -1672,6 +1758,7 @@
             pinnedSeats: {},
             ngPairs: [],
             genderRule: 'random',
+            columnGenders: new Array(6).fill('free'),
             assignments: {},
             isTeacherView: false,
             isWindowLeft: true,
@@ -1684,7 +1771,6 @@
       );
     }
 
-    // XSS対策用HTMLエスケープ
     function escapeHtml(str) {
       if (typeof str !== 'string') return '';
       return str
