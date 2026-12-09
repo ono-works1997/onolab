@@ -66,7 +66,32 @@
     <!-- アプリカード一覧（JavaScriptで自動生成） -->
     <div id="app-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
   </main>
+<!-- 更新履歴・リリース報告 -->
+    <section id="updates" class="max-w-4xl w-full mx-auto mt-10 mb-6 px-4">
+      <div class="bg-white/90 backdrop-blur-xs rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-sm">
+        <div class="flex items-center justify-between gap-2 mb-4">
+          <h2 class="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2">
+            <span>📢</span>
+            <span>リリース・修正報告</span>
+          </h2>
+          <span class="text-[11px] font-bold text-slate-400">更新履歴</span>
+        </div>
 
+        <ul id="updates-list" class="space-y-2.5 text-xs sm:text-sm">
+          <!-- UPDATES_START -->
+          <li class="flex flex-wrap sm:flex-nowrap items-baseline gap-2 sm:gap-3 border-b border-slate-100 pb-2.5">
+            <span class="text-slate-400 font-mono text-xs shrink-0">2026-12-09</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-black bg-indigo-50 text-indigo-700 border border-indigo-200 shrink-0">
+              改善
+            </span>
+            <span class="text-slate-700">
+              ワリザンタウンのプレイ画面・リザルト画面に背景を追加し、ショップカードの透過表示を調整しました。
+            </span>
+          </li>
+          <!-- UPDATES_END -->
+        </ul>
+      </div>
+    </section>
   <!-- フッター -->
   <!-- フッター部分 -->
 <footer class="mt-16 pt-10 pb-12 border-t border-slate-200 text-center text-slate-500">
