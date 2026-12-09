@@ -146,105 +146,96 @@
     </section>
 
     <!-- ② プレイ画面 -->
-    <section id="screen-play" class="hidden flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-stretch w-full max-w-7xl mx-auto">
+    <section id="screen-play" class="hidden flex-1 flex flex-col justify-center w-full max-w-7xl mx-auto relative overflow-hidden rounded-3xl border border-amber-950/20 shadow-md p-3 sm:p-5 bg-gradient-to-b from-sky-200 via-sky-100 to-emerald-200">
+      <!-- 背景レイヤー（./assets/play-bg.png を好みの画像パスに変更してね） -->
+      <div class="pointer-events-none absolute inset-0 z-0 overflow-hidden" aria-hidden="true">
+        <img src="./assets/play-bg.png" alt="" class="w-full h-full object-cover object-center">
+        <div class="absolute inset-0 bg-white/30"></div>
+      </div>
 
-      <!-- 左側（約2/3 = 8カラム）：問題エリア -->
-      <div class="lg:col-span-8 flex flex-col gap-4">
-        <div class="bg-white rounded-2xl border border-slate-200 p-3 sm:p-4 shadow-sm space-y-3">
-          <div class="flex items-center justify-between gap-2">
-            <span id="play-mode-title" class="text-xs sm:text-sm font-black text-indigo-700 bg-indigo-50 px-3 py-1 rounded-xl">
-              全81問ランダム
-            </span>
-            <button type="button" onclick="navigateTo('home')" class="text-xs font-bold text-slate-500 hover:text-indigo-600 bg-slate-100 px-3 py-1.5 rounded-xl transition">
-              ① メイン画面へもどる
-            </button>
-          </div>
+      <!-- 前景コンテンツ（左2/3：問題、右1/3：テンキー） -->
+      <div class="relative z-10 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-stretch">
 
-          <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
-            <div class="flex items-center gap-2">
-              <span id="nomiss-badge" class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                ✨ ノーミス継続中
+        <!-- 左側（約2/3 = 8カラム）：問題エリア -->
+        <div class="lg:col-span-8 flex flex-col gap-4">
+          <div class="bg-white/95 backdrop-blur-xs rounded-2xl border border-slate-200 p-3 sm:p-4 shadow-sm space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span id="play-mode-title" class="text-xs sm:text-sm font-black text-indigo-700 bg-indigo-50 px-3 py-1 rounded-xl">
+                全81問ランダム
               </span>
-              <span class="text-slate-400">60s:+10 / 50s:+20 / 40s:+30</span>
+              <button type="button" onclick="navigateTo('home')" class="text-xs font-bold text-slate-500 hover:text-indigo-600 bg-slate-100 px-3 py-1.5 rounded-xl transition">
+                ① メイン画面へもどる
+              </button>
             </div>
-            <div class="flex items-center gap-3">
-              <span id="timer-display" class="font-black text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-full">
-                ⏱ 0.0秒
-              </span>
-              <span id="progress-text" class="text-slate-500">0 / 10 問</span>
-            </div>
-          </div>
 
-          <div class="flex-1 h-2.5 bg-slate-100 rounded-full overflow-hidden">
-            <div id="progress-bar" class="h-full bg-indigo-500 transition-all duration-300" style="width: 0%;"></div>
-          </div>
-        </div>
-
-        <div id="question-card" class="bg-white rounded-3xl border-2 border-indigo-100 p-6 sm:p-10 shadow-sm flex-1 flex flex-col items-center justify-center min-h-[260px] relative">
-          <div id="countdown-overlay" class="hidden flex-col items-center justify-center select-none">
-            <div class="text-xs font-black text-indigo-600 bg-indigo-50 px-3.5 py-1 rounded-full mb-3">
-              じゅんびしてね！
-            </div>
-            <div id="countdown-number" class="text-7xl sm:text-8xl font-black text-indigo-600 leading-none">
-              3
-            </div>
-          </div>
-
-          <div id="question-body" class="flex flex-col items-center justify-center w-full">
-            <div id="mode-badge" class="text-xs font-bold text-indigo-600 bg-indigo-50 px-3.5 py-1 rounded-full mb-4">全81問ランダム（1 / 10問目）</div>
-
-            <div class="flex items-center justify-center gap-3 sm:gap-5 text-4xl sm:text-6xl font-black text-slate-900 select-none">
-              <span id="dividend">10</span>
-              <span class="text-indigo-500">÷</span>
-              <span id="divisor">5</span>
-              <span class="text-slate-400">=</span>
-              <div id="answer-box" class="min-w-[84px] sm:min-w-[104px] h-16 sm:h-20 rounded-2xl border-4 border-indigo-500 bg-indigo-50/60 text-indigo-700 flex items-center justify-center px-3">
-                <span id="answer-text">?</span>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
+              <div class="flex items-center gap-2">
+                <span id="nomiss-badge" class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                  ✨ ノーミス継続中
+                </span>
+                <span class="text-slate-500">60s:+10 / 50s:+20 / 40s:+30</span>
+              </div>
+              <div class="flex items-center gap-3">
+                <span id="timer-display" class="font-black text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-full">
+                  ⏱ 0.0秒
+                </span>
+                <span id="progress-text" class="text-slate-500">0 / 10 問</span>
               </div>
             </div>
 
-            <div id="feedback-msg" class="mt-5 h-6 text-sm font-bold text-slate-400 flex items-center justify-center">右のテンキーでこたえを入れてね！</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 右側（約1/3 = 4カラム）：専用テンキー画面 -->
-      <aside class="lg:col-span-4 bg-white rounded-3xl border-2 border-slate-200 p-4 sm:p-5 shadow-sm flex flex-col justify-between select-none">
-        <div>
-          <div class="flex items-center justify-between mb-3">
-            <span class="text-xs font-black text-slate-700">🔢 テンキー</span>
-            <span class="text-[11px] text-slate-400">キーボードでも入力可</span>
+            <div class="flex-1 h-2.5 bg-slate-100 rounded-full overflow-hidden">
+              <div id="progress-bar" class="h-full bg-indigo-500 transition-all duration-300" style="width: 0%;"></div>
+            </div>
           </div>
 
-          <div class="grid grid-cols-3 gap-2.5 sm:gap-3">
-            <button type="button" onclick="pressDigit('7')" class="h-16 sm:h-20 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:bg-indigo-100 border border-slate-200 text-2xl sm:text-3xl font-black text-slate-800 shadow-sm transition">7</button>
-            <button type="button" onclick="pressDigit('8')" class="h-16 sm:h-20 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:bg-indigo-100 border border-slate-200 text-2xl sm:text-3xl font-black text-slate-800 shadow-sm transition">8</button>
-            <button type="button" onclick="pressDigit('9')" class="h-16 sm:h-20 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:bg-indigo-100 border border-slate-200 text-2xl sm:text-3xl font-black text-slate-800 shadow-sm transition">9</button>
+          <div id="question-card" class="bg-white/95 backdrop-blur-xs rounded-3xl border-2 border-indigo-100 p-6 sm:p-10 shadow-sm flex-1 flex flex-col items-center justify-center min-h-[260px] relative">
+            <div id="countdown-overlay" class="hidden flex-col items-center justify-center select-none">
+              <div class="text-xs font-black text-indigo-600 bg-indigo-50 px-3.5 py-1 rounded-full mb-3">
+                じゅんびしてね！
+              </div>
+              <div id="countdown-number" class="text-7xl sm:text-8xl font-black text-indigo-600 leading-none">
+                3
+              </div>
+            </div>
 
-            <button type="button" onclick="pressDigit('4')" class="h-16 sm:h-20 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:bg-indigo-100 border border-slate-200 text-2xl sm:text-3xl font-black text-slate-800 shadow-sm transition">4</button>
-            <button type="button" onclick="pressDigit('5')" class="h-16 sm:h-20 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:bg-indigo-100 border border-slate-200 text-2xl sm:text-3xl font-black text-slate-800 shadow-sm transition">5</button>
-            <button type="button" onclick="pressDigit('6')" class="h-16 sm:h-20 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:bg-indigo-100 border border-slate-200 text-2xl sm:text-3xl font-black text-slate-800 shadow-sm transition">6</button>
+            <div id="question-body" class="flex flex-col items-center justify-center w-full">
+              <div id="mode-badge" class="text-xs font-bold text-indigo-600 bg-indigo-50 px-3.5 py-1 rounded-full mb-4">全81問ランダム（1 / 10問目）</div>
 
-            <button type="button" onclick="pressDigit('1')" class="h-16 sm:h-20 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:bg-indigo-100 border border-slate-200 text-2xl sm:text-3xl font-black text-slate-800 shadow-sm transition">1</button>
-            <button type="button" onclick="pressDigit('2')" class="h-16 sm:h-20 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:bg-indigo-100 border border-slate-200 text-2xl sm:text-3xl font-black text-slate-800 shadow-sm transition">2</button>
-            <button type="button" onclick="pressDigit('3')" class="h-16 sm:h-20 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:bg-indigo-100 border border-slate-200 text-2xl sm:text-3xl font-black text-slate-800 shadow-sm transition">3</button>
+              <div class="flex items-center justify-center gap-3 sm:gap-5 text-4xl sm:text-6xl font-black text-slate-900 select-none">
+                <span id="dividend">10</span>
+                <span class="text-indigo-500">÷</span>
+                <span id="divisor">5</span>
+                <span class="text-slate-400">=</span>
+                <div id="answer-box" class="min-w-[84px] sm:min-w-[104px] h-16 sm:h-20 rounded-2xl border-4 border-indigo-500 bg-indigo-50/60 text-indigo-700 flex items-center justify-center px-3">
+                  <span id="answer-text">?</span>
+                </div>
+              </div>
 
-            <button type="button" onclick="clearDigit()" class="h-16 sm:h-20 rounded-2xl bg-rose-50 hover:bg-rose-100 active:bg-rose-200 border border-rose-200 text-base sm:text-lg font-black text-rose-600 shadow-sm transition">
-              けす
-            </button>
-            <button type="button" onclick="pressDigit('0')" class="h-16 sm:h-20 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:bg-indigo-100 border border-slate-200 text-2xl sm:text-3xl font-black text-slate-800 shadow-sm transition">0</button>
-            <button type="button" onclick="submitAnswer()" class="h-16 sm:h-20 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white text-lg sm:text-xl font-black shadow-md transition">
-              決定
-            </button>
+              <div id="feedback-msg" class="mt-5 h-6 text-sm font-bold text-slate-400 flex items-center justify-center">右のテンキーでこたえを入れてね！</div>
+            </div>
           </div>
         </div>
 
-        <div class="mt-4 pt-3 border-t border-slate-100 text-center text-xs text-slate-400">
-          こたえは 1〜9 の1けたになるよ！
-        </div>
-      </aside>
-    </section>
+        <!-- 右側（約1/3 = 4カラム）：専用テンキー画面 -->
+        <aside class="lg:col-span-4 bg-white/95 backdrop-blur-xs rounded-3xl border-2 border-slate-200 p-4 sm:p-5 shadow-sm flex flex-col justify-between select-none">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-black text-slate-700">🔢 テンキー</span>
+              <span class="text-[11px] text-slate-400">キーボードでも入力可</span>
+            </div>
 
+            <div class="grid grid-cols-3 gap-2.5 sm:gap-3">
+              <button type="button" onclick="pressDigit('7')" class="h-16 sm:h-20 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:bg-indigo-100 border border-slate-200 text-2xl sm:text-3xl font-black text-slate-800 shadow-sm transition">7</button>
+              <button type="button" onclick="pressDigit('8')" class="h-16 sm:h-20 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:bg-indigo-100 border border-slate-200 text-2xl sm:text-3xl font-black text-slate-800 shadow-sm transition">8</button>
+              <button type="button" onclick="pressDigit('9')" class="h-16 sm:h-20 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:bg-indigo-100 border border-slate-200 text-2xl sm:text-3xl font-black text-slate-800 shadow-sm transition">9</button>
+
+              <button type="button" onclick="pressDigit('4')" class="h-16 sm:h-20 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:bg-indigo-100 border border-slate-200 text-2xl sm:text-3xl font-black text-slate-800 shadow-sm transition">4</button>
+              <button type="button" onclick="pressDigit('5')" class="h-16 sm:h-20 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:bg-indigo-100 border border-slate-200 text-2xl sm:text-3xl font-black text-slate-800 shadow-sm transition">5</button>
+              <button type="button" onclick="pressDigit('6')" class="h-16 sm:h-20 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:bg-indigo-100 border border-slate-200 text-2xl sm:text-3xl font-black text-slate-800 shadow-sm transition">6</button>
+
+              <button type="button" onclick="pressDigit('1')" class="h-16 sm:h-20 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:bg-indigo-100 border border-slate-200 text-2xl sm:text-3xl font-black text-slate-800 shadow-sm transition">1</button>
+              <button type="button" onclick="pressDigit('2')" class="h-16 sm:h-20 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:bg-indigo-100 border border-slate-200 text-2xl sm:text-3xl font-black text-slate-800 shadow-sm transition">2</button>
+              <button type="button" onclick="pressDigit('3')" class="h-16 sm:h-20 rounded-2xl bg-slate-100 hover:bg-indigo-50 active:bg-indigo-100 border border-slate-200 text-2xl sm:text-3xl font-black text-slate-800 shadow-sm transition">3</button>
     <!-- リザルト画面 -->
     <section id="screen-result" class="hidden flex-1 max-w-4xl w-full mx-auto flex flex-col justify-center py-2">
       <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6 text-center">
