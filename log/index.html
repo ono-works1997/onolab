@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="robots" content="noindex, nofollow">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>更新ログ作成 | O.LAB</title>
+  <title>更新ログ自動反映 | O.LAB</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,20 +15,64 @@
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen p-4 sm:p-8">
   <div class="max-w-3xl mx-auto space-y-6">
-    <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-5">
-      <div class="flex items-center justify-between">
-        <h1 class="text-xl font-black text-slate-900">📝 リリース・修正ログ作成</h1>
+
+    <!-- GitHub連携設定 -->
+    <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <h1 class="text-xl font-black text-slate-900">🚀 リリース・修正ログ自動反映</h1>
         <a href="../" class="text-xs font-bold text-indigo-600 hover:underline">← O.LAB トップへ</a>
       </div>
+      <p class="text-xs text-slate-500">
+        GitHubのFine-grained PAT（対象リポジトリ・Contents: Read and writeのみ）を入力すると、トップの <code class="bg-slate-100 px-1.5 py-0.5 rounded">index.html</code> に直接コミットして反映します。
+      </p>
 
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Owner（ユーザー名）</label>
+          <input id="gh-owner" type="text" value="ono-works1997" placeholder="ono-works1997" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Repo（リポジトリ名）</label>
+          <input id="gh-repo" type="text" value="onolab" placeholder="onolab" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">対象ファイルパス</label>
+          <input id="gh-path" type="text" value="index.html" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-bold text-slate-600 mb-1">GitHub Token（PAT）</label>
+          <input id="gh-token" type="password" placeholder="github_pat_..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">ブランチ</label>
+          <input id="gh-branch" type="text" value="main" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 pt-1">
+        <label class="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+          <input id="save-token-local" type="checkbox" class="rounded border-slate-300">
+          <span>この端末のブラウザに保存する（未チェックはタブを閉じるまで保持）</span>
+        </label>
+        <button type="button" onclick="saveGhConfig()" class="text-xs font-black bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-1.5 rounded-xl transition cursor-pointer">
+          設定を保存
+        </button>
+      </div>
+    </div>
+
+    <!-- ログ入力フォーム -->
+    <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-5">
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label class="block text-xs font-bold text-slate-600 mb-1">日付</label>
-          <input id="log-date" type="date" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+          <input id="log-date" type="date" onchange="updatePreview()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-600 mb-1">種別</label>
-          <select id="log-type" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold">
+          <select id="log-type" onchange="updatePreview()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold">
             <option value="リリース">リリース</option>
             <option value="修正">修正</option>
             <option value="改善">改善</option>
@@ -38,31 +82,29 @@
 
       <div>
         <label class="block text-xs font-bold text-slate-600 mb-1">内容</label>
-        <textarea id="log-text" rows="3" placeholder="例：ワリザンタウンのショップカードの透過表示を調整しました。" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"></textarea>
+        <textarea id="log-text" rows="3" oninput="updatePreview()" placeholder="例：ワリザンタウンのショップカードの透過表示を調整しました。" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"></textarea>
       </div>
-
-      <button type="button" onclick="generateLog()" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-sm transition cursor-pointer">
-        HTMLを生成する
-      </button>
-    </div>
-
-    <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
-      <div class="flex items-center justify-between">
-        <span class="text-xs font-black text-slate-700">プレビュー</span>
-        <button type="button" onclick="copyHtml()" class="text-xs font-black bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-xl transition cursor-pointer">
-          📋 HTMLをコピー
-        </button>
-      </div>
-      <div id="log-preview" class="p-4 rounded-2xl bg-slate-50 border border-slate-200"></div>
 
       <div>
-        <label class="block text-xs font-bold text-slate-600 mb-1">トップの &lt;ul&gt; に貼り付けるHTML</label>
-        <textarea id="log-output" rows="6" readonly class="w-full rounded-2xl border border-slate-300 bg-slate-900 text-emerald-300 font-mono text-xs p-3"></textarea>
+        <div class="text-xs font-black text-slate-700 mb-2">プレビュー</div>
+        <div id="log-preview" class="p-4 rounded-2xl bg-slate-50 border border-slate-200"></div>
       </div>
+
+      <button id="publish-btn" type="button" onclick="publishToTop()" class="w-full py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 text-white font-black text-sm transition cursor-pointer">
+        トップの index.html に反映する（GitHubへコミット）
+      </button>
+
+      <div id="status-msg" class="text-xs font-bold text-slate-500 min-h-5"></div>
     </div>
+
   </div>
 
   <script>
+    const CONFIG_KEY = 'onolab_log_gh_config_v1';
+    const TOKEN_KEY = 'onolab_log_gh_token_v1';
+    const START_MARKER = '<!-- UPDATES_START -->';
+    const END_MARKER = '<!-- UPDATES_END -->';
+
     const badgeStyles = {
       'リリース': 'bg-emerald-50 text-emerald-700 border-emerald-200',
       '修正': 'bg-amber-50 text-amber-700 border-amber-200',
@@ -77,16 +119,29 @@
         .replace(/"/g, '&quot;');
     }
 
-    function generateLog() {
-      const date = document.getElementById('log-date').value || new Date().toISOString().slice(0, 10);
-      const type = document.getElementById('log-type').value;
-      const rawText = document.getElementById('log-text').value.trim();
-      if (!rawText) return;
+    function encodeUtf8ToBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) {
+        bin += String.fromCharCode(bytes[i]);
+      }
+      return btoa(bin);
+    }
 
+    function decodeBase64ToUtf8(b64) {
+      const clean = b64.replace(/\n/g, '');
+      const bin = atob(clean);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) {
+        bytes[i] = bin.charCodeAt(i);
+      }
+      return new TextDecoder().decode(bytes);
+    }
+
+    function buildLiHtml(date, type, rawText) {
       const safeText = escapeHtml(rawText);
       const badgeClass = badgeStyles[type] || badgeStyles['改善'];
-
-      const liHtml = [
+      return [
         '          <li class="flex flex-wrap sm:flex-nowrap items-baseline gap-2 sm:gap-3 border-b border-slate-100 pb-2.5">',
         `            <span class="text-slate-400 font-mono text-xs shrink-0">${date}</span>`,
         `            <span class="px-2 py-0.5 rounded-full text-[11px] font-black ${badgeClass} shrink-0">`,
@@ -97,8 +152,15 @@
         '            </span>',
         '          </li>'
       ].join('\n');
+    }
 
-      document.getElementById('log-output').value = liHtml;
+    function updatePreview() {
+      const date = document.getElementById('log-date').value || new Date().toISOString().slice(0, 10);
+      const type = document.getElementById('log-type').value;
+      const rawText = document.getElementById('log-text').value.trim() || 'ここに更新内容のプレビューが表示されます。';
+      const safeText = escapeHtml(rawText);
+      const badgeClass = badgeStyles[type] || badgeStyles['改善'];
+
       document.getElementById('log-preview').innerHTML = `
         <ul class="space-y-2.5 text-xs sm:text-sm">
           <li class="flex flex-wrap sm:flex-nowrap items-baseline gap-2 sm:gap-3">
@@ -110,13 +172,148 @@
       `;
     }
 
-    function copyHtml() {
-      const out = document.getElementById('log-output');
-      if (!out.value) return;
-      navigator.clipboard?.writeText(out.value);
+    function setStatus(text, isError = false) {
+      const el = document.getElementById('status-msg');
+      el.textContent = text;
+      el.className = `text-xs font-bold min-h-5 ${isError ? 'text-rose-600' : 'text-emerald-700'}`;
+    }
+
+    function getConfig() {
+      return {
+        owner: document.getElementById('gh-owner').value.trim(),
+        repo: document.getElementById('gh-repo').value.trim(),
+        path: (document.getElementById('gh-path').value.trim() || 'index.html').replace(/^\/+/, ''),
+        branch: document.getElementById('gh-branch').value.trim() || 'main',
+        token: document.getElementById('gh-token').value.trim()
+      };
+    }
+
+    function saveGhConfig() {
+      const cfg = getConfig();
+      const persistLocal = document.getElementById('save-token-local').checked;
+      localStorage.setItem(CONFIG_KEY, JSON.stringify({
+        owner: cfg.owner,
+        repo: cfg.repo,
+        path: cfg.path,
+        branch: cfg.branch,
+        persistLocal
+      }));
+
+      localStorage.removeItem(TOKEN_KEY);
+      sessionStorage.removeItem(TOKEN_KEY);
+      if (cfg.token) {
+        if (persistLocal) {
+          localStorage.setItem(TOKEN_KEY, cfg.token);
+        } else {
+          sessionStorage.setItem(TOKEN_KEY, cfg.token);
+        }
+      }
+      setStatus('設定を保存しました。');
+    }
+
+    function loadGhConfig() {
+      try {
+        const raw = localStorage.getItem(CONFIG_KEY);
+        if (raw) {
+          const saved = JSON.parse(raw);
+          if (saved.owner) document.getElementById('gh-owner').value = saved.owner;
+          if (saved.repo) document.getElementById('gh-repo').value = saved.repo;
+          if (saved.path) document.getElementById('gh-path').value = saved.path;
+          if (saved.branch) document.getElementById('gh-branch').value = saved.branch;
+          document.getElementById('save-token-local').checked = Boolean(saved.persistLocal);
+        }
+        const savedToken = localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY) || '';
+        if (savedToken) {
+          document.getElementById('gh-token').value = savedToken;
+        }
+      } catch (e) {}
+    }
+
+    async function publishToTop() {
+      const cfg = getConfig();
+      const date = document.getElementById('log-date').value || new Date().toISOString().slice(0, 10);
+      const type = document.getElementById('log-type').value;
+      const rawText = document.getElementById('log-text').value.trim();
+
+      if (!cfg.owner || !cfg.repo || !cfg.token) {
+        setStatus('Owner・Repo・GitHub Token を入力してください。', true);
+        return;
+      }
+      if (!rawText) {
+        setStatus('更新内容を入力してください。', true);
+        return;
+      }
+
+      const btn = document.getElementById('publish-btn');
+      btn.disabled = true;
+      setStatus('GitHubから現在の index.html を取得中...');
+
+      try {
+        const apiBase = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${cfg.path.split('/').map(encodeURIComponent).join('/')}`;
+        const getUrl = `${apiBase}?ref=${encodeURIComponent(cfg.branch)}`;
+
+        const getRes = await fetch(getUrl, {
+          headers: {
+            'Authorization': `Bearer ${cfg.token}`,
+            'Accept': 'application/vnd.github+json'
+          }
+        });
+
+        if (!getRes.ok) {
+          const errData = await getRes.json().catch(() => ({}));
+          throw new Error(errData.message || `ファイル取得に失敗しました（HTTP ${getRes.status}）`);
+        }
+
+        const fileJson = await getRes.json();
+        const currentHtml = decodeBase64ToUtf8(fileJson.content);
+
+        const startIdx = currentHtml.indexOf(START_MARKER);
+        const endIdx = currentHtml.indexOf(END_MARKER);
+        if (startIdx === -1 || endIdx === -1 || endIdx <= startIdx) {
+          throw new Error('index.html 内に <!-- UPDATES_START --> と <!-- UPDATES_END --> が見つかりません。');
+        }
+
+        const newLi = buildLiHtml(date, type, rawText);
+        const beforePart = currentHtml.slice(0, startIdx + START_MARKER.length);
+        const existingInner = currentHtml.slice(startIdx + START_MARKER.length, endIdx);
+        const afterPart = currentHtml.slice(endIdx);
+
+        const updatedHtml = `${beforePart}\n${newLi}\n${existingInner.trimStart()}${afterPart}`;
+
+        setStatus('更新履歴を追加してコミット中...');
+        const putRes = await fetch(apiBase, {
+          method: 'PUT',
+          headers: {
+            'Authorization': `Bearer ${cfg.token}`,
+            'Accept': 'application/vnd.github+json',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            message: `update: ${type} - ${rawText.slice(0, 40)}`,
+            content: encodeUtf8ToBase64(updatedHtml),
+            sha: fileJson.sha,
+            branch: cfg.branch
+          })
+        });
+
+        if (!putRes.ok) {
+          const errData = await putRes.json().catch(() => ({}));
+          throw new Error(errData.message || `コミットに失敗しました（HTTP ${putRes.status}）`);
+        }
+
+        document.getElementById('log-text').value = '';
+        updatePreview();
+        setStatus(`✅ ${cfg.path} に反映しました！GitHub Pagesの公開完了まで少し待ってからトップを確認してね。`);
+      } catch (err) {
+        setStatus(`❌ ${err.message}`, true);
+      } finally {
+        btn.disabled = false;
+      }
     }
 
     document.getElementById('log-date').value = new Date().toISOString().slice(0, 10);
+    loadGhConfig();
+    updatePreview();
   </script>
 </body>
 </html>
