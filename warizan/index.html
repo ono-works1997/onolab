@@ -8,7 +8,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
   <style>
     body {
       font-family: 'Noto Sans JP', sans-serif;
@@ -53,7 +53,7 @@
   <!-- ヘッダー -->
   <header class="bg-white/95 backdrop-blur-xs border-b border-sky-100 px-3 sm:px-6 min-h-14 py-2 flex items-center justify-between gap-2 shrink-0 relative z-20">
     <div class="flex items-center gap-2 sm:gap-3 min-w-0">
-      <a href="./" class="text-xs font-bold text-slate-500 hover:text-indigo-600 bg-slate-100 hover:bg-indigo-50 px-2.5 py-1.5 rounded-lg transition shrink-0">
+      <a href="../" class="text-xs font-bold text-slate-500 hover:text-indigo-600 bg-slate-100 hover:bg-indigo-50 px-2.5 py-1.5 rounded-lg transition shrink-0">
         ← O.LAB
       </a>
       <button type="button" onclick="navigateTo('home')" class="text-base sm:text-lg font-black text-slate-900 tracking-tight truncate hover:text-indigo-600 transition text-left">
@@ -74,22 +74,16 @@
     </div>
   </header>
 
-  <!-- メインエリア（画面いっぱいに広げる） -->
+  <!-- メインエリア -->
   <main class="flex-1 w-full p-2 sm:p-4 flex flex-col relative">
 
-    <!-- ① ホーム／モード選択画面（画面いっぱい＋PCは2カラム配置） -->
+    <!-- ① ホーム／モード選択画面 -->
     <section id="screen-home" class="flex-1 flex flex-col justify-center w-full py-4 px-3 sm:px-6 lg:px-10 relative overflow-hidden rounded-3xl border border-amber-950/20 shadow-md bg-gradient-to-b from-sky-200 via-sky-100 to-emerald-200">
-      <!-- 別ファイルから背景画像を読み込み -->
       <div class="pointer-events-none absolute inset-0 z-0 overflow-hidden" aria-hidden="true">
-        <img
-          src="./assets/hometown.png"
-          alt=""
-          class="w-full h-full object-cover object-center"
-        >
+        <img src="./assets/hometown.png" alt="" class="w-full h-full object-cover object-center">
         <div class="absolute inset-0 bg-white/10"></div>
       </div>
 
-      <!-- 前景コンテンツ -->
       <div class="relative z-10 w-full max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         <!-- 左カラム（7/12）：タイトル・ステータス・サブ画面ボタン -->
         <div class="lg:col-span-7 bg-white/90 backdrop-blur-xs rounded-3xl border border-white/80 p-6 sm:p-8 shadow-sm text-center flex flex-col justify-center space-y-4">
@@ -103,7 +97,6 @@
             10問ノーミスせいかいで10コイン！さらにクリアタイムが速いほどボーナスコイン（60秒以内+10・50秒以内+20・40秒以内+30）で最大40コインゲットできるよ！
           </p>
 
-          <!-- ステータス要約 -->
           <div class="grid grid-cols-3 gap-2.5 sm:gap-4 max-w-xl w-full mx-auto pt-1">
             <div class="bg-amber-50/90 border border-amber-200/80 rounded-2xl p-3">
               <div class="text-[11px] font-bold text-amber-700">もちコイン</div>
@@ -119,7 +112,6 @@
             </div>
           </div>
 
-          <!-- ①から直接 ③マイタウン・ショップ・④81マス表 へ飛ぶボタン -->
           <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
             <button type="button" onclick="navigateTo('town')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-black shadow-sm transition flex items-center gap-1.5">
               <span>🏡</span>
@@ -148,14 +140,12 @@
             <span class="text-xs bg-white/20 px-3 py-1 rounded-full">ぜんぶの段から出題</span>
           </button>
 
-          <div class="grid grid-cols-3 gap-2" id="home-divisor-buttons">
-            <!-- JSで ÷1〜÷9 を生成 -->
-          </div>
+          <div class="grid grid-cols-3 gap-2" id="home-divisor-buttons"></div>
         </div>
       </div>
     </section>
 
-    <!-- ② プレイ画面（左2/3：問題、右1/3：テンキー） -->
+    <!-- ② プレイ画面 -->
     <section id="screen-play" class="hidden flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-stretch w-full max-w-7xl mx-auto">
 
       <!-- 左側（約2/3 = 8カラム）：問題エリア -->
@@ -170,7 +160,6 @@
             </button>
           </div>
 
-          <!-- 進捗・タイマー・ノーミス状態 -->
           <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
             <div class="flex items-center gap-2">
               <span id="nomiss-badge" class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
@@ -192,7 +181,6 @@
         </div>
 
         <div id="question-card" class="bg-white rounded-3xl border-2 border-indigo-100 p-6 sm:p-10 shadow-sm flex-1 flex flex-col items-center justify-center min-h-[260px] relative">
-          <!-- カウントダウン表示（3, 2, 1） -->
           <div id="countdown-overlay" class="hidden flex-col items-center justify-center select-none">
             <div class="text-xs font-black text-indigo-600 bg-indigo-50 px-3.5 py-1 rounded-full mb-3">
               じゅんびしてね！
@@ -202,25 +190,20 @@
             </div>
           </div>
 
-          <!-- 問題表示 -->
           <div id="question-body" class="flex flex-col items-center justify-center w-full">
-            <div id="mode-badge" class="text-xs font-bold text-indigo-600 bg-indigo-50 px-3.5 py-1 rounded-full mb-4">
-              全81問ランダム（1 / 10問目）
-            </div>
+            <div id="mode-badge" class="text-xs font-bold text-indigo-600 bg-indigo-50 px-3.5 py-1 rounded-full mb-4">全81問ランダム（1 / 10問目）</div>
 
             <div class="flex items-center justify-center gap-3 sm:gap-5 text-4xl sm:text-6xl font-black text-slate-900 select-none">
-              <span id="dividend">18</span>
+              <span id="dividend">10</span>
               <span class="text-indigo-500">÷</span>
-              <span id="divisor">3</span>
+              <span id="divisor">5</span>
               <span class="text-slate-400">=</span>
               <div id="answer-box" class="min-w-[84px] sm:min-w-[104px] h-16 sm:h-20 rounded-2xl border-4 border-indigo-500 bg-indigo-50/60 text-indigo-700 flex items-center justify-center px-3">
                 <span id="answer-text">?</span>
               </div>
             </div>
 
-            <div id="feedback-msg" class="mt-5 h-6 text-sm font-bold text-slate-400 flex items-center justify-center">
-              右のテンキーでこたえを入れてね！
-            </div>
+            <div id="feedback-msg" class="mt-5 h-6 text-sm font-bold text-slate-400 flex items-center justify-center">右のテンキーでこたえを入れてね！</div>
           </div>
         </div>
       </div>
@@ -262,7 +245,7 @@
       </aside>
     </section>
 
-    <!-- リザルト画面（10問終了後に遷移） -->
+    <!-- リザルト画面 -->
     <section id="screen-result" class="hidden flex-1 max-w-4xl w-full mx-auto flex flex-col justify-center py-2">
       <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6 text-center">
         <div class="space-y-2">
@@ -277,7 +260,6 @@
           </p>
         </div>
 
-        <!-- 今回の成績カード -->
         <div class="grid grid-cols-3 gap-3 max-w-lg mx-auto">
           <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-3.5">
             <div class="text-[11px] font-bold text-indigo-700">クリアタイム</div>
@@ -293,18 +275,15 @@
           </div>
         </div>
 
-        <!-- コイン内訳 -->
         <div id="result-breakdown" class="text-xs font-bold text-slate-600 bg-slate-50 border border-slate-200/80 rounded-2xl py-2.5 px-4 max-w-lg mx-auto">
-          ノーミス：0🪙 ＋ タイムボーナス：+0🪙
+          ノーミス：0🪙 ＋ クリアタイムボーナス：+0🪙
         </div>
 
-        <!-- まちがえた問題一覧（あれば表示） -->
         <div id="result-mistakes-box" class="hidden bg-rose-50/70 border border-rose-200 rounded-2xl p-4 text-left space-y-2 max-w-lg mx-auto w-full">
           <div class="text-xs font-black text-rose-700">📝 ふりかえり（まちがえたもんだい）</div>
           <div id="result-mistakes-list" class="flex flex-wrap gap-2"></div>
         </div>
 
-        <!-- 次のアクションボタン -->
         <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
           <button type="button" onclick="continueNext10()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-3 rounded-2xl text-sm font-black shadow-sm transition">
             ▶ もう10問つづける
@@ -325,7 +304,7 @@
       </div>
     </section>
 
-<!-- ③ マイタウン（自由配置）画面 -->
+    <!-- ③ マイタウン（自由配置）画面 -->
     <section id="screen-town" class="hidden flex-1 w-full mx-auto flex flex-col gap-3">
       <div class="bg-white rounded-3xl border border-slate-200 p-4 sm:p-5 shadow-sm flex-1 flex flex-col justify-between gap-3">
         <div class="flex-1 flex flex-col gap-3">
@@ -349,31 +328,23 @@
             </div>
           </div>
 
-          <!-- 持ち物パレット（置く建物を選ぶ） -->
           <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-2.5 space-y-1.5">
             <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-600">
-              <span id="town-guide-text">① 持ち物から建物をえらんで、下のマップをタップ／クリックして置こう！</span>
+              <span id="town-guide-text">① 持ち物（残り1個以上）から建物をえらんで、下のマップをタップ／クリックして置こう！</span>
               <button type="button" id="remove-selected-btn" onclick="removeSelectedPlacedBuilding()" class="hidden text-rose-600 hover:underline font-black">
                 🗑 選択中の建物をしまう
               </button>
             </div>
-            <div id="inventory-palette" class="flex flex-wrap gap-2">
-              <!-- JSで生成 -->
-            </div>
+            <div id="inventory-palette" class="flex flex-wrap gap-2"></div>
           </div>
 
-          <!-- 自由配置マップ（大きく広く） -->
           <div id="town-map" onclick="handleMapClick(event)" class="relative w-full flex-1 min-h-[420px] sm:min-h-[540px] lg:min-h-[600px] rounded-3xl border-2 border-emerald-300 bg-gradient-to-b from-sky-200 via-sky-100 to-emerald-200 overflow-hidden select-none cursor-crosshair shadow-inner">
-            <!-- 空と広々とした原っぱと小道の装飾 -->
             <div class="pointer-events-none absolute top-4 left-6 text-3xl opacity-80">☁️</div>
             <div class="pointer-events-none absolute top-7 right-10 text-2xl opacity-75">☁️</div>
             <div class="pointer-events-none absolute inset-x-0 bottom-0 h-[72%] bg-gradient-to-t from-emerald-500/75 via-emerald-300/65 to-emerald-200/50 rounded-t-[28%]"></div>
             <div class="pointer-events-none absolute inset-x-0 bottom-14 h-6 bg-amber-100/80 border-y border-amber-200/80"></div>
 
-            <!-- 配置された建物レイヤー -->
-            <div id="placed-buildings-layer" class="absolute inset-0">
-              <!-- JSで描画 -->
-            </div>
+            <div id="placed-buildings-layer" class="absolute inset-0"></div>
           </div>
         </div>
 
@@ -387,49 +358,41 @@
       </div>
     </section>
 
-<!-- ショップ画面（コインで建物を買う・別ファイル背景画像つき） -->
+    <!-- ショップ画面 -->
     <section id="screen-shop" class="hidden flex-1 w-full mx-auto flex flex-col gap-4 relative overflow-hidden rounded-3xl border border-amber-950/20 shadow-md bg-gradient-to-br from-amber-50 via-sky-50 to-emerald-50 p-4 sm:p-6">
-      <!-- 別ファイルから背景画像を読み込み -->
       <div class="pointer-events-none absolute inset-0 z-0 overflow-hidden" aria-hidden="true">
-        <img
-          src="./assets/shop.png"
-          alt=""
-          class="w-full h-full object-cover object-center"
-        >
+        <img src="./assets/shop.png" alt="" class="w-full h-full object-cover object-center">
         <div class="absolute inset-0 bg-slate-900/15"></div>
       </div>
 
-      <!-- 前景コンテンツ -->
-<div class="relative z-10 flex-1 flex flex-col justify-between gap-5">
-    <div class="space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-3 bg-white/90 backdrop-blur-xs rounded-2xl border border-white/80 px-5 py-4 shadow-sm">
-        <div>
-          <span class="text-xs font-black text-amber-700 bg-amber-100 px-2.5 py-0.5 rounded-full">
-            もちコイン：<span id="shop-coins">0</span> 🪙
-          </span>
-          <h2 class="text-xl font-black text-slate-900 mt-1">🛍️ たてものショップ</h2>
+      <div class="relative z-10 flex-1 flex flex-col justify-between gap-5">
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 bg-white/90 backdrop-blur-xs rounded-2xl border border-white/80 px-5 py-4 shadow-sm">
+            <div>
+              <span class="text-xs font-black text-amber-700 bg-amber-100 px-2.5 py-0.5 rounded-full">
+                もちコイン：<span id="shop-coins">0</span> 🪙
+              </span>
+              <h2 class="text-xl font-black text-slate-900 mt-1">🛍️ たてものショップ</h2>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="navigateTo('town')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-black transition">
+                🏡 マイタウンで配置する
+              </button>
+              <button type="button" onclick="navigateTo('home')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-2 rounded-xl text-xs font-bold transition">
+                ① ホームへ
+              </button>
+            </div>
+          </div>
+
+          <div id="shop-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3"></div>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <button type="button" onclick="navigateTo('town')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-black transition">
-            🏡 マイタウンで配置する
-          </button>
-          <button type="button" onclick="navigateTo('home')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-2 rounded-xl text-xs font-bold transition">
-            ① ホームへ
-          </button>
+
+        <div class="bg-white/85 backdrop-blur-xs rounded-2xl px-4 py-2.5 text-[11px] text-slate-600 flex items-center justify-between shadow-xs">
+          <span>※ ブラウザ内に自動でセーブされます</span>
+          <button type="button" onclick="navigateTo('home')" class="text-indigo-600 hover:underline font-bold">① ホームへ戻る</button>
         </div>
       </div>
-
-      <div id="shop-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
-        <!-- JSで生成（各カードは bg-white/90 にして文字を読みやすく） -->
-      </div>
-    </div>
-
-    <div class="bg-white/85 backdrop-blur-xs rounded-2xl px-4 py-2.5 text-[11px] text-slate-600 flex items-center justify-between shadow-xs">
-      <span>※ ブラウザ内に自動でセーブされます</span>
-      <button type="button" onclick="navigateTo('home')" class="text-indigo-600 hover:underline font-bold">① ホームへ戻る</button>
-    </div>
-  </div>
-</section>
+    </section>
 
     <!-- ④ 81マス達成表画面 -->
     <section id="screen-grid" class="hidden flex-1 max-w-6xl w-full mx-auto flex flex-col gap-4">
@@ -441,9 +404,7 @@
               <p class="text-xs text-slate-500 mt-0.5">クリアしたわりざんの下に ★ がつくよ！</p>
             </div>
             <div class="flex items-center gap-2">
-              <span id="mastered-count" class="text-xs font-black bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-1.5 rounded-xl">
-                達成：0 / 81
-              </span>
+              <span id="mastered-count" class="text-xs font-black bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-1.5 rounded-xl">達成：0 / 81</span>
               <button type="button" onclick="navigateTo('town')" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-3.5 py-2 rounded-xl text-xs font-bold transition">
                 ③ マイタウンへ
               </button>
@@ -454,9 +415,7 @@
           </div>
 
           <div class="overflow-x-auto">
-            <div id="mastery-table" class="grid grid-cols-10 gap-1.5 text-center text-xs min-w-[480px]">
-              <!-- JSで生成 -->
-            </div>
+            <div id="mastery-table" class="grid grid-cols-10 gap-1.5 text-center text-xs min-w-[480px]"></div>
           </div>
         </div>
 
@@ -972,7 +931,7 @@
 
       document.getElementById('result-earned').textContent = totalEarned;
       document.getElementById('result-breakdown').textContent =
-        `ノーミス：${noMissCoins}🪙 ＋ タイムボーナス（${elapsedSeconds.toFixed(1)}秒）：+${timeBonus}🪙`;
+        `ノーミス：${noMissCoins}🪙 ＋ クリアタイムボーナス（${elapsedSeconds.toFixed(1)}秒）：+${timeBonus}🪙`;
 
       const mistakesBox = document.getElementById('result-mistakes-box');
       const mistakesListEl = document.getElementById('result-mistakes-list');
