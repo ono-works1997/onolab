@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>更新ログ作成 | O.LAB</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Noto Sans JP', sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen p-4 sm:p-8">
+  <div class="max-w-3xl mx-auto space-y-6">
+    <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-5">
+      <div class="flex items-center justify-between">
+        <h1 class="text-xl font-black text-slate-900">📝 リリース・修正ログ作成</h1>
+        <a href="../" class="text-xs font-bold text-indigo-600 hover:underline">← O.LAB トップへ</a>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">日付</label>
+          <input id="log-date" type="date" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">種別</label>
+          <select id="log-type" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold">
+            <option value="リリース">リリース</option>
+            <option value="修正">修正</option>
+            <option value="改善">改善</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-slate-600 mb-1">内容</label>
+        <textarea id="log-text" rows="3" placeholder="例：ワリザンタウンのショップカードの透過表示を調整しました。" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"></textarea>
+      </div>
+
+      <button type="button" onclick="generateLog()" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-sm transition cursor-pointer">
+        HTMLを生成する
+      </button>
+    </div>
+
+    <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-black text-slate-700">プレビュー</span>
+        <button type="button" onclick="copyHtml()" class="text-xs font-black bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-xl transition cursor-pointer">
+          📋 HTMLをコピー
+        </button>
+      </div>
+      <div id="log-preview" class="p-4 rounded-2xl bg-slate-50 border border-slate-200"></div>
+
+      <div>
+        <label class="block text-xs font-bold text-slate-600 mb-1">トップの &lt;ul&gt; に貼り付けるHTML</label>
+        <textarea id="log-output" rows="6" readonly class="w-full rounded-2xl border border-slate-300 bg-slate-900 text-emerald-300 font-mono text-xs p-3"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const badgeStyles = {
+      'リリース': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+      '修正': 'bg-amber-50 text-amber-700 border-amber-200',
+      '改善': 'bg-indigo-50 text-indigo-700 border-indigo-200'
+    };
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function generateLog() {
+      const date = document.getElementById('log-date').value || new Date().toISOString().slice(0, 10);
+      const type = document.getElementById('log-type').value;
+      const rawText = document.getElementById('log-text').value.trim();
+      if (!rawText) return;
+
+      const safeText = escapeHtml(rawText);
+      const badgeClass = badgeStyles[type] || badgeStyles['改善'];
+
+      const liHtml = [
+        '          <li class="flex flex-wrap sm:flex-nowrap items-baseline gap-2 sm:gap-3 border-b border-slate-100 pb-2.5">',
+        `            <span class="text-slate-400 font-mono text-xs shrink-0">${date}</span>`,
+        `            <span class="px-2 py-0.5 rounded-full text-[11px] font-black ${badgeClass} shrink-0">`,
+        `              ${type}`,
+        '            </span>',
+        '            <span class="text-slate-700">',
+        `              ${safeText}`,
+        '            </span>',
+        '          </li>'
+      ].join('\n');
+
+      document.getElementById('log-output').value = liHtml;
+      document.getElementById('log-preview').innerHTML = `
+        <ul class="space-y-2.5 text-xs sm:text-sm">
+          <li class="flex flex-wrap sm:flex-nowrap items-baseline gap-2 sm:gap-3">
+            <span class="text-slate-400 font-mono text-xs shrink-0">${date}</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-black border ${badgeClass} shrink-0">${type}</span>
+            <span class="text-slate-700">${safeText}</span>
+          </li>
+        </ul>
+      `;
+    }
+
+    function copyHtml() {
+      const out = document.getElementById('log-output');
+      if (!out.value) return;
+      navigator.clipboard?.writeText(out.value);
+    }
+
+    document.getElementById('log-date').value = new Date().toISOString().slice(0, 10);
+  </script>
+</body>
+</html>
