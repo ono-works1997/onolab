@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>カラフルビーズ・ヒット＆ブロー (Color Hit & Blow)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts (Inter & M PLUS Rounded 1c for Scratch-like friendly feel) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Tone.js for procedural sound effects (no external audio URLs needed) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <style>
+        body {
+            font-family: 'M PLUS Rounded 1c', 'Inter', sans-serif;
+            background-color: #f5efe6;
+            background-image: radial-gradient(#d6c7b2 1px, transparent 1px);
+            background-size: 20px 20px;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* 木目調ボード風コンテナ */
+        .wood-board {
+            background: linear-gradient(145deg, #fffcf7 0%, #f7efe2 100%);
+            border: 4px solid #c89d6c;
+            box-shadow: 0 20px 35px -10px rgba(101, 67, 33, 0.25), inset 0 2px 4px rgba(255, 255, 255, 0.8);
+        }
+
+        /* アクリルケース・くぼみスロット */
+        .bead-hole {
+            background: radial-gradient(circle at 35% 35%, #e2d5c3 0%, #cbb89d 100%);
+            box-shadow: inset 0 4px 8px rgba(82, 54, 24, 0.35), 0 1px 0 rgba(255, 255, 255, 0.8);
+        }
+
+        /* 立体的な光沢ビーズの共通スタイル */
+        .bead-3d {
+            position: relative;
+            border-radius: 9999px;
+            box-shadow:
+                inset -4px -5px 10px rgba(0, 0, 0, 0.35),
+                inset 3px 3px 8px rgba(255, 255, 255, 0.65),
+                0 5px 10px rgba(0, 0, 0, 0.22);
+            transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease;
+        }
+        /* ビーズのハイライト（ツヤ） */
+        .bead-3d::after {
+            content: '';
+            position: absolute;
+            top: 14%;
+            left: 18%;
+            width: 30%;
+            height: 20%;
+            border-radius: 9999px;
+            background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0) 75%);
+            transform: rotate(-28deg);
+            pointer-events: none;
+        }
+
+        /* ミニビーズ（履歴リスト用） */
+        .bead-mini {
+            position: relative;
+            border-radius: 9999px;
+            box-shadow:
+                inset -2px -2px 4px rgba(0, 0, 0, 0.35),
+                inset 1.5px 1.5px 3px rgba(255, 255, 255, 0.7),
+                0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+        .bead-mini::after {
+            content: '';
+            position: absolute;
+            top: 15%;
+            left: 20%;
+            width: 30%;
+            height: 20%;
+            border-radius: 9999px;
+            background: rgba(255, 255, 255, 0.85);
+            transform: rotate(-25deg);
+        }
+
+        /* 各ビーズカラー定義 */
+        .bead-red    { background: radial-gradient(circle at 35% 30%, #ff6b6b, #dc2626 70%, #991b1b 100%); }
+        .bead-blue   { background: radial-gradient(circle at 35% 30%, #60a5fa, #2563eb 70%, #1e3a8a 100%); }
+        .bead-yellow { background: radial-gradient(circle at 35% 30%, #fef08a, #eab308 70%, #a16207 100%); }
+        .bead-green  { background: radial-gradient(circle at 35% 30%, #4ade80, #16a34a 70%, #14532d 100%); }
+        .bead-purple { background: radial-gradient(circle at 35% 30%, #c084fc, #9333ea 70%, #581c87 100%); }
+        .bead-orange { background: radial-gradient(circle at 35% 30%, #fdba74, #ea580c 70%, #9a3412 100%); }
+
+        /* 吹き出しスタイル */
+        .scratch-bubble {
+            position: relative;
+            background: #ffffff;
+            border: 3px solid #d6bea2;
+            border-radius: 1.25rem;
+            box-shadow: 0 4px 6px -1px rgba(82, 54, 24, 0.08);
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .scratch-bubble::after {
+            content: '';
+            position: absolute;
+            bottom: -14px;
+            left: 36px;
+            border-width: 14px 14px 0 0;
+            border-style: solid;
+            border-color: #ffffff transparent transparent transparent;
+            display: block;
+            width: 0;
+        }
+        .scratch-bubble::before {
+            content: '';
+            position: absolute;
+            bottom: -18px;
+            left: 33px;
+            border-width: 17px 17px 0 0;
+            border-style: solid;
+            border-color: #d6bea2 transparent transparent transparent;
+            display: block;
+            width: 0;
+        }
+
+        /* キャラクターのアニメーション */
+        @keyframes bounce-gentle {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-4px); }
+        }
+        .animate-bounce-gentle {
+            animation: bounce-gentle 2.5s infinite ease-in-out;
+        }
+
+        @keyframes pop-in {
+            0% { transform: scale(0.75); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: pop-in 0.22s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        /* カスタムスクロールバー */
+        .scratch-list::-webkit-scrollbar {
+            width: 7px;
+        }
+        .scratch-list::-webkit-scrollbar-track {
+            background: #ede3d5;
+            border-radius: 4px;
+        }
+        .scratch-list::-webkit-scrollbar-thumb {
+            background: #bfa382;
+            border-radius: 4px;
+        }
+        .scratch-list::-webkit-scrollbar-thumb:hover {
+            background: #9e815e;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-3 sm:p-6 text-stone-800">
+
+    <!-- メインコンテナ（木製ボード風） -->
+    <main class="w-full max-w-lg wood-board rounded-3xl overflow-hidden flex flex-col">
+        
+        <!-- ヘッダーバー -->
+        <header class="bg-gradient-to-r from-amber-600 to-orange-500 text-white px-4 py-3 flex items-center justify-between shadow-sm">
+            <div class="flex items-center gap-2.5">
+                <!-- リセットボタン -->
+                <button id="btn-reset-top" title="新しいゲームを始める" class="bg-white/20 hover:bg-white/30 active:scale-95 transition p-2 rounded-xl flex items-center justify-center shadow-inner">
+                    <i class="fa-solid fa-rotate-right text-amber-100 text-lg drop-shadow"></i>
+                </button>
+                <div>
+                    <h1 class="font-extrabold text-base sm:text-lg tracking-wide leading-tight flex items-center gap-1.5">
+                        <span>カラフルビーズ・ヒット＆ブロー</span>
+                    </h1>
+                    <p class="text-[11px] text-amber-100 font-medium">6色のビーズから4つの並びを当てよう！（同色あり）</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <!-- 効果音ON/OFF -->
+                <button id="btn-sound" title="効果音の切り替え" class="bg-amber-800/40 hover:bg-amber-800/60 active:scale-95 transition px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1">
+                    <i id="icon-sound" class="fa-solid fa-volume-high"></i>
+                </button>
+                <!-- ルールボタン -->
+                <button id="btn-rules" class="bg-yellow-300 hover:bg-yellow-400 text-stone-900 active:scale-95 transition px-3 py-1.5 rounded-xl text-xs font-extrabold shadow-sm flex items-center gap-1">
+                    <i class="fa-solid fa-circle-question"></i> ルール
+                </button>
+            </div>
+        </header>
+
+        <!-- ステージ＆履歴エリア -->
+        <section class="p-4 border-b-2 border-amber-200/80">
+            
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-stretch">
+                
+                <!-- 左側：案内キャラクターと吹き出し -->
+                <div class="sm:col-span-5 flex flex-col justify-between bg-white/80 rounded-2xl p-3 border border-amber-200/80 shadow-sm">
+                    <!-- 吹き出し -->
+                    <div id="speech-bubble" class="scratch-bubble p-3 mb-4 min-h-[78px] flex items-center justify-center text-center">
+                        <p id="speech-text" class="text-xs sm:text-sm font-extrabold text-stone-800 leading-snug">
+                            ビーズを4つ選んで並べてね！
+                        </p>
+                    </div>
+
+                    <!-- キャラクターアバター -->
+                    <div class="flex items-end justify-between px-1">
+                        <div class="w-14 h-14 sm:w-16 sm:h-16 animate-bounce-gentle">
+                            <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-md">
+                                <polygon points="20,40 15,12 42,28" fill="#fb923c" stroke="#ea580c" stroke-width="3" stroke-linejoin="round"/>
+                                <polygon points="80,40 85,12 58,28" fill="#fb923c" stroke="#ea580c" stroke-width="3" stroke-linejoin="round"/>
+                                <ellipse cx="50" cy="56" rx="36" ry="30" fill="#fb923c" stroke="#ea580c" stroke-width="3"/>
+                                <ellipse cx="50" cy="64" rx="22" ry="16" fill="#fff7ed"/>
+                                <circle cx="36" cy="48" r="5" fill="#1e293b"/>
+                                <circle cx="38" cy="46" r="1.5" fill="#ffffff"/>
+                                <circle cx="64" cy="48" r="5" fill="#1e293b"/>
+                                <circle cx="66" cy="46" r="1.5" fill="#ffffff"/>
+                                <polygon points="46,56 54,56 50,61" fill="#f43f5e"/>
+                                <path d="M 42 66 Q 50 72 58 66" fill="none" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round"/>
+                                <line x1="12" y1="54" x2="26" y2="56" stroke="#9a3412" stroke-width="2" stroke-linecap="round"/>
+                                <line x1="12" y1="62" x2="26" y2="61" stroke="#9a3412" stroke-width="2" stroke-linecap="round"/>
+                                <line x1="88" y1="54" x2="74" y2="56" stroke="#9a3412" stroke-width="2" stroke-linecap="round"/>
+                                <line x1="88" y1="62" x2="74" y2="61" stroke="#9a3412" stroke-width="2" stroke-linecap="round"/>
+                            </svg>
+                        </div>
+                        <div class="text-right">
+                            <span class="inline-block bg-amber-100 text-amber-800 text-[11px] font-bold px-2.5 py-1 rounded-full border border-amber-300">
+                                ターン: <span id="attempt-count" class="text-sm font-extrabold">0</span>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 右側：履歴リスト（hint）アクリルケース風 -->
+                <div class="sm:col-span-7 bg-[#f2e8d9] rounded-2xl border-2 border-[#d4bc9e] flex flex-col overflow-hidden shadow-inner h-56 sm:h-auto">
+                    <!-- リストヘッダー -->
+                    <div class="bg-[#e6d7c3] px-3 py-1.5 border-b border-[#d4bc9e] flex items-center justify-between">
+                        <span class="text-xs font-extrabold text-stone-700 flex items-center gap-1.5">
+                            <i class="fa-solid fa-clock-rotate-left text-amber-700"></i>
+                            履歴 (hint)
+                        </span>
+                        <div class="flex items-center gap-2 text-[10px] font-extrabold">
+                            <span class="flex items-center gap-1 text-emerald-700"><span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span>HIT</span>
+                            <span class="flex items-center gap-1 text-amber-700"><span class="w-2 h-2 rounded-full bg-amber-500 inline-block"></span>BLOW</span>
+                        </div>
+                    </div>
+                    
+                    <!-- リスト項目一覧 -->
+                    <div id="hint-list-container" class="scratch-list flex-1 overflow-y-auto p-2 space-y-1.5">
+                        <div id="hint-empty-msg" class="h-full flex items-center justify-center text-stone-400 text-xs">
+                            まだ履歴がありません
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ビーズスロット＆カラーパレットエリア -->
+        <section class="p-4 sm:p-5 bg-white/60 flex-1 flex flex-col justify-between">
+            
+            <!-- 4つのビーズスロット（木のくぼみボード） -->
+            <div class="mb-4">
+                <div class="flex items-center justify-between mb-2 px-1">
+                    <span class="text-xs font-bold text-stone-600 flex items-center gap-1">
+                        <i class="fa-solid fa-hand-pointer text-amber-600"></i>
+                        スロットをタップで個別に取り消し可能
+                    </span>
+                    <span class="text-[11px] font-extrabold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full border border-amber-200">
+                        同色の重複OK！
+                    </span>
+                </div>
+
+                <div class="bg-[#e8d8c3] p-3 sm:p-4 rounded-2xl border-2 border-[#cbb394] shadow-inner">
+                    <div id="bead-slots" class="grid grid-cols-4 gap-3 sm:gap-4 justify-items-center">
+                        <button type="button" data-slot="0" aria-label="1番目のスロット" class="bead-slot bead-hole w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center relative transition-transform active:scale-95 focus:outline-none"></button>
+                        <button type="button" data-slot="1" aria-label="2番目のスロット" class="bead-slot bead-hole w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center relative transition-transform active:scale-95 focus:outline-none"></button>
+                        <button type="button" data-slot="2" aria-label="3番目のスロット" class="bead-slot bead-hole w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center relative transition-transform active:scale-95 focus:outline-none"></button>
+                        <button type="button" data-slot="3" aria-label="4番目のスロット" class="bead-slot bead-hole w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center relative transition-transform active:scale-95 focus:outline-none"></button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ゲーム中：6色ビーズパレット＆操作ボタン -->
+            <div id="palette-area" class="space-y-3">
+                <div class="bg-white/90 p-3 rounded-2xl border border-amber-200/90 shadow-sm">
+                    <p class="text-[11px] font-bold text-stone-500 text-center mb-2.5">下のビーズをタップして並べよう</p>
+                    <div class="grid grid-cols-6 gap-2 sm:gap-3 justify-items-center">
+                        <button type="button" data-color="red" title="あか (1)" class="palette-btn flex flex-col items-center gap-1 group active:scale-90 transition-transform">
+                            <span class="bead-3d bead-red w-10 h-10 sm:w-12 sm:h-12 block group-hover:scale-105"></span>
+                            <span class="text-[10px] font-extrabold text-stone-600">あか</span>
+                        </button>
+                        <button type="button" data-color="blue" title="あお (2)" class="palette-btn flex flex-col items-center gap-1 group active:scale-90 transition-transform">
+                            <span class="bead-3d bead-blue w-10 h-10 sm:w-12 sm:h-12 block group-hover:scale-105"></span>
+                            <span class="text-[10px] font-extrabold text-stone-600">あお</span>
+                        </button>
+                        <button type="button" data-color="yellow" title="きいろ (3)" class="palette-btn flex flex-col items-center gap-1 group active:scale-90 transition-transform">
+                            <span class="bead-3d bead-yellow w-10 h-10 sm:w-12 sm:h-12 block group-hover:scale-105"></span>
+                            <span class="text-[10px] font-extrabold text-stone-600">きいろ</span>
+                        </button>
+                        <button type="button" data-color="green" title="みどり (4)" class="palette-btn flex flex-col items-center gap-1 group active:scale-90 transition-transform">
+                            <span class="bead-3d bead-green w-10 h-10 sm:w-12 sm:h-12 block group-hover:scale-105"></span>
+                            <span class="text-[10px] font-extrabold text-stone-600">みどり</span>
+                        </button>
+                        <button type="button" data-color="purple" title="むらさき (5)" class="palette-btn flex flex-col items-center gap-1 group active:scale-90 transition-transform">
+                            <span class="bead-3d bead-purple w-10 h-10 sm:w-12 sm:h-12 block group-hover:scale-105"></span>
+                            <span class="text-[10px] font-extrabold text-stone-600">むらさき</span>
+                        </button>
+                        <button type="button" data-color="orange" title="オレンジ (6)" class="palette-btn flex flex-col items-center gap-1 group active:scale-90 transition-transform">
+                            <span class="bead-3d bead-orange w-10 h-10 sm:w-12 sm:h-12 block group-hover:scale-105"></span>
+                            <span class="text-[10px] font-extrabold text-stone-600">オレンジ</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- アクションボタン行（1つ消す / 全消去 / 決定（判定）） -->
+                <div class="grid grid-cols-12 gap-2">
+                    <button type="button" id="btn-backspace" class="col-span-3 py-3 rounded-2xl bg-rose-100 hover:bg-rose-200 text-rose-700 border-b-4 border-rose-300 active:border-b-0 active:translate-y-1 font-bold text-xs sm:text-sm flex items-center justify-center gap-1 transition-all">
+                        <i class="fa-solid fa-delete-left"></i> 1つ消す
+                    </button>
+                    <button type="button" id="btn-clear" class="col-span-3 py-3 rounded-2xl bg-stone-200 hover:bg-stone-300 text-stone-700 border-b-4 border-stone-400 active:border-b-0 active:translate-y-1 font-bold text-xs sm:text-sm transition-all">
+                        全消去
+                    </button>
+                    <button type="button" id="btn-submit" disabled class="col-span-6 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 disabled:bg-stone-300 disabled:border-stone-400 disabled:cursor-not-allowed text-white border-b-4 border-emerald-700 active:border-b-0 active:translate-y-1 font-extrabold text-sm sm:text-base shadow-sm flex items-center justify-center gap-2 transition-all">
+                        <i class="fa-solid fa-check"></i> 決定（判定）
+                    </button>
+                </div>
+            </div>
+
+            <!-- ゲームクリア時のリプレイエリア（初期は非表示） -->
+            <div id="clear-area" class="hidden flex-col items-center justify-center py-4 px-4 bg-emerald-50 rounded-2xl border-2 border-emerald-300 text-center space-y-3 animate-pop">
+                <div class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-emerald-500 text-white text-xl shadow">
+                    <i class="fa-solid fa-crown"></i>
+                </div>
+                <div>
+                    <h2 class="text-lg sm:text-xl font-extrabold text-emerald-800">大正解！おみごと！</h2>
+                    <p class="text-xs sm:text-sm text-emerald-700 font-bold mt-0.5">
+                        <span id="final-attempts">0</span>ターン目で正解の並びを見つけました！
+                    </p>
+                </div>
+                <!-- 正解のビーズの並び表示 -->
+                <div class="bg-white/90 px-4 py-2.5 rounded-2xl border border-emerald-200 flex flex-col items-center gap-1.5 shadow-inner">
+                    <span class="text-[10px] font-extrabold text-stone-500">正解のビーズ</span>
+                    <div id="reveal-beads" class="flex items-center gap-2.5"></div>
+                </div>
+                <button type="button" id="btn-play-again" class="w-full sm:w-auto px-8 py-3 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white border-b-4 border-amber-700 active:border-b-0 active:translate-y-1 font-extrabold text-sm sm:text-base shadow-md flex items-center justify-center gap-2 transition-all">
+                    <i class="fa-solid fa-rotate-right"></i> もう一度あそぶ
+                </button>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- ルール説明モーダル -->
+    <div id="rules-modal" class="fixed inset-0 bg-stone-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 border-4 border-amber-400 shadow-2xl animate-pop">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-extrabold text-stone-800 flex items-center gap-2">
+                    <span class="w-8 h-8 rounded-xl bg-amber-400 text-stone-900 flex items-center justify-center">
+                        <i class="fa-solid fa-book-open"></i>
+                    </span>
+                    遊び方・ルール
+                </h3>
+                <button id="btn-close-rules" class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-600 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="space-y-3 text-sm text-stone-600 leading-relaxed">
+                <p>
+                    隠された<strong class="text-stone-800">「6色の中から選ばれた4つのビーズの並び」</strong>を推理して当てるゲームです。
+                </p>
+                <div class="bg-amber-50 p-3 rounded-2xl border border-amber-200 text-xs text-amber-900 font-bold">
+                    <i class="fa-solid fa-star text-amber-500 mr-1"></i>
+                    ポイント：同じ色が2個以上使われることもあります！（例：赤・赤・青・緑）
+                </div>
+                <div class="bg-stone-50 p-3.5 rounded-2xl border border-stone-200 space-y-2">
+                    <div class="flex items-start gap-2.5">
+                        <span class="px-2 py-0.5 rounded-lg bg-emerald-500 text-white font-extrabold text-xs shrink-0 mt-0.5">HIT</span>
+                        <p><strong class="text-stone-800">色</strong>も<strong class="text-stone-800">場所（位置）</strong>もぴったり合っているビーズの数</p>
+                    </div>
+                    <div class="flex items-start gap-2.5">
+                        <span class="px-2 py-0.5 rounded-lg bg-amber-500 text-white font-extrabold text-xs shrink-0 mt-0.5">BLOW</span>
+                        <p><strong class="text-stone-800">色</strong>は合っているけれど、<strong class="text-stone-800">場所（位置）</strong>が違うビーズの数</p>
+                    </div>
+                </div>
+                <p class="text-xs text-stone-400">
+                    ※セットしたスロットをタップするとその場所だけ消せます。キーボードの 1〜6 キー、BackSpace、Enter でも操作できます。
+                </p>
+            </div>
+
+            <button id="btn-confirm-rules" class="mt-5 w-full py-3 rounded-2xl bg-amber-400 hover:bg-amber-500 text-stone-900 font-extrabold text-sm shadow-sm transition">
+                わかった！
+            </button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * カラフルビーズ・ヒット＆ブロー（重複ありマスターマインド準拠）
+         */
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- ビーズカラー定義（6色） ---
+            const BEAD_COLORS = [
+                { id: 'red',    name: 'あか',     class: 'bead-red',    pitch: 'C5' },
+                { id: 'blue',   name: 'あお',     class: 'bead-blue',   pitch: 'D5' },
+                { id: 'yellow', name: 'きいろ',   class: 'bead-yellow', pitch: 'E5' },
+                { id: 'green',  name: 'みどり',   class: 'bead-green',  pitch: 'G5' },
+                { id: 'purple', name: 'むらさき', class: 'bead-purple', pitch: 'A5' },
+                { id: 'orange', name: 'オレンジ', class: 'bead-orange', pitch: 'C6' }
+            ];
+            const COLOR_MAP = Object.fromEntries(BEAD_COLORS.map(c => [c.id, c]));
+            const SLOTS_COUNT = 4;
+
+            // --- ゲーム状態管理 ---
+            let secretBeads = [];                // CPUが作成した正解の4色配列
+            let currentSlots = [null, null, null, null]; // プレイヤーの4スロット状態
+            let historyList = [];                // 判定履歴配列
+            let isGameOver = false;
+            let soundEnabled = true;
+            let speechTimeout = null;
+
+            // --- DOM要素 ---
+            const speechText = document.getElementById('speech-text');
+            const speechBubble = document.getElementById('speech-bubble');
+            const hintListContainer = document.getElementById('hint-list-container');
+            const attemptCountEl = document.getElementById('attempt-count');
+            const slotButtons = document.querySelectorAll('.bead-slot');
+            const paletteButtons = document.querySelectorAll('.palette-btn');
+            const btnBackspace = document.getElementById('btn-backspace');
+            const btnClear = document.getElementById('btn-clear');
+            const btnSubmit = document.getElementById('btn-submit');
+            const paletteArea = document.getElementById('palette-area');
+            const clearArea = document.getElementById('clear-area');
+            const revealBeadsEl = document.getElementById('reveal-beads');
+            const finalAttemptsEl = document.getElementById('final-attempts');
+            const btnResetTop = document.getElementById('btn-reset-top');
+            const btnPlayAgain = document.getElementById('btn-play-again');
+            const btnSound = document.getElementById('btn-sound');
+            const iconSound = document.getElementById('icon-sound');
+            const btnRules = document.getElementById('btn-rules');
+            const rulesModal = document.getElementById('rules-modal');
+            const btnCloseRules = document.getElementById('btn-close-rules');
+            const btnConfirmRules = document.getElementById('btn-confirm-rules');
+
+            // --- Tone.js 効果音 ---
+            let synth = null;
+            function playTone(type, customPitch = null) {
+                if (!soundEnabled) return;
+                try {
+                    if (!synth) {
+                        synth = new Tone.PolySynth(Tone.Synth).toDestination();
+                        synth.volume.value = -8;
+                    }
+                    if (Tone.context.state !== 'running') {
+                        Tone.start();
+                    }
+                    const now = Tone.now();
+                    if (type === 'bead') {
+                        synth.triggerAttackRelease(customPitch || "C5", "32n", now);
+                    } else if (type === 'delete') {
+                        synth.triggerAttackRelease("G4", "32n", now);
+                    } else if (type === 'judge') {
+                        synth.triggerAttackRelease("E5", "16n", now);
+                        synth.triggerAttackRelease("G5", "16n", now + 0.08);
+                    } else if (type === 'win') {
+                        synth.triggerAttackRelease(["C5", "E5", "G5"], "8n", now);
+                        synth.triggerAttackRelease(["C6", "E6"], "4n", now + 0.18);
+                    } else if (type === 'start') {
+                        synth.triggerAttackRelease("G4", "16n", now);
+                        synth.triggerAttackRelease("C5", "16n", now + 0.08);
+                    }
+                } catch (e) {
+                    // オーディオ初期化前のエラーは無視
+                }
+            }
+
+            // --- 問題作成（重複ありの4色ランダム生成） ---
+            function createSecretBeads() {
+                secretBeads = [];
+                for (let i = 0; i < SLOTS_COUNT; i++) {
+                    const randIndex = Math.floor(Math.random() * BEAD_COLORS.length);
+                    secretBeads.push(BEAD_COLORS[randIndex].id);
+                }
+            }
+
+            /**
+             * 重複あり対応の正確な Hit & Blow 判定ロジック（マスターマインド標準アルゴリズム）
+             * 1. 色も位置も一致するものを Hit としてマーク
+             * 2. 未マークのプレイヤービーズに対し、未マークのCPUビーズに同色があれば Blow としてマーク
+             */
+            function evaluateBeads(guessBeads, targetBeads) {
+                let hit = 0;
+                let blow = 0;
+                const targetUsed = new Array(SLOTS_COUNT).fill(false);
+                const guessUsed = new Array(SLOTS_COUNT).fill(false);
+
+                // ステップ1: Hit（色も位置も一致）を優先してカウント＆使用済みマーク
+                for (let i = 0; i < SLOTS_COUNT; i++) {
+                    if (guessBeads[i] === targetBeads[i]) {
+                        hit++;
+                        targetUsed[i] = true;
+                        guessUsed[i] = true;
+                    }
+                }
+
+                // ステップ2: 残りのビーズから Blow（色のみ一致）をカウント
+                for (let i = 0; i < SLOTS_COUNT; i++) {
+                    if (guessUsed[i]) continue;
+                    for (let j = 0; j < SLOTS_COUNT; j++) {
+                        if (!targetUsed[j] && guessBeads[i] === targetBeads[j]) {
+                            blow++;
+                            targetUsed[j] = true;
+                            guessUsed[i] = true;
+                            break;
+                        }
+                    }
+                }
+
+                return { hit, blow };
+            }
+
+            // --- 吹き出しメッセージ更新 ---
+            function sayMessage(text, durationMs = 0, nextPrompt = "") {
+                if (speechTimeout) {
+                    clearTimeout(speechTimeout);
+                    speechTimeout = null;
+                }
+                speechText.textContent = text;
+                speechBubble.classList.remove('scale-105');
+                void speechBubble.offsetWidth;
+                speechBubble.classList.add('scale-105');
+                setTimeout(() => speechBubble.classList.remove('scale-105'), 200);
+
+                if (durationMs > 0 && nextPrompt) {
+                    speechTimeout = setTimeout(() => {
+                        if (!isGameOver) {
+                            speechText.textContent = nextPrompt;
+                        }
+                    }, durationMs);
+                }
+            }
+
+            // --- スロットUIの更新 ---
+            function renderSlots() {
+                const nextEmptyIndex = currentSlots.indexOf(null);
+
+                slotButtons.forEach((btn, idx) => {
+                    const colorId = currentSlots[idx];
+                    btn.innerHTML = '';
+
+                    if (colorId) {
+                        const colorObj = COLOR_MAP[colorId];
+                        const beadEl = document.createElement('span');
+                        beadEl.className = `bead-3d ${colorObj.class} w-11 h-11 sm:w-13 sm:h-13 block animate-pop`;
+                        btn.appendChild(beadEl);
+                        btn.classList.remove('ring-4', 'ring-amber-400/70');
+                    } else {
+                        // 次に入る空きスロットをハイライト
+                        if (idx === nextEmptyIndex && !isGameOver) {
+                            btn.classList.add('ring-4', 'ring-amber-400/70');
+                        } else {
+                            btn.classList.remove('ring-4', 'ring-amber-400/70');
+                        }
+                    }
+                });
+
+                // 4つすべて埋まっているか判定
+                const isFull = currentSlots.every(slot => slot !== null);
+                btnSubmit.disabled = (!isFull || isGameOver);
+
+                // パレットボタンの無効化制御（満杯または終了時）
+                paletteButtons.forEach(btn => {
+                    if (isFull || isGameOver) {
+                        btn.disabled = true;
+                        btn.classList.add('opacity-50', 'cursor-not-allowed');
+                    } else {
+                        btn.disabled = false;
+                        btn.classList.remove('opacity-50', 'cursor-not-allowed');
+                    }
+                });
+            }
+
+            // --- 履歴リスト（hint）の描画 ---
+            function renderHistory() {
+                attemptCountEl.textContent = historyList.length;
+
+                if (historyList.length === 0) {
+                    hintListContainer.innerHTML = `
+                        <div id="hint-empty-msg" class="h-full flex items-center justify-center text-stone-400 text-xs">
+                            まだ履歴がありません
+                        </div>
+                    `;
+                    return;
+                }
+
+                hintListContainer.innerHTML = '';
+                historyList.forEach((entry, index) => {
+                    const isWin = entry.hit === SLOTS_COUNT;
+                    const row = document.createElement('div');
+                    row.className = `flex items-center justify-between px-2.5 py-1.5 rounded-xl border shadow-sm animate-pop ${
+                        isWin
+                            ? 'bg-emerald-100/90 border-emerald-400'
+                            : 'bg-white/95 border-[#dcc6aa]'
+                    }`;
+
+                    // ミニビーズ4つのHTML生成
+                    const beadsHtml = entry.beads.map(cId => {
+                        const cObj = COLOR_MAP[cId];
+                        return `<span class="bead-mini ${cObj.class} w-5 h-5 sm:w-6 sm:h-6 inline-block shrink-0" title="${cObj.name}"></span>`;
+                    }).join('');
+
+                    // 判定ピン（2x2グリッド）と数値バッジのHTML生成
+                    let pinsHtml = '';
+                    for (let p = 0; p < SLOTS_COUNT; p++) {
+                        if (p < entry.hit) {
+                            pinsHtml += `<span class="w-2 h-2 rounded-full bg-emerald-500 ring-1 ring-emerald-700/30"></span>`;
+                        } else if (p < entry.hit + entry.blow) {
+                            pinsHtml += `<span class="w-2 h-2 rounded-full bg-amber-400 ring-1 ring-amber-600/30"></span>`;
+                        } else {
+                            pinsHtml += `<span class="w-2 h-2 rounded-full bg-stone-200"></span>`;
+                        }
+                    }
+
+                    row.innerHTML = `
+                        <div class="flex items-center gap-2">
+                            <span class="text-[11px] font-extrabold text-stone-400 w-4 text-right">${index + 1}</span>
+                            <div class="flex items-center gap-1.5 bg-[#efe4d4] px-2 py-1 rounded-full border border-[#d9c4a9]">
+                                ${beadsHtml}
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <div class="grid grid-cols-2 gap-0.5 p-1 bg-stone-100 rounded-md border border-stone-200" title="ピン表示">
+                                ${pinsHtml}
+                            </div>
+                            <div class="flex items-center gap-1 text-[11px] font-extrabold">
+                                <span class="px-1.5 py-0.5 rounded bg-emerald-500 text-white">H:${entry.hit}</span>
+                                <span class="px-1.5 py-0.5 rounded bg-amber-500 text-white">B:${entry.blow}</span>
+                            </div>
+                        </div>
+                    `;
+                    hintListContainer.appendChild(row);
+                });
+
+                // 最新行へスクロール
+                hintListContainer.scrollTop = hintListContainer.scrollHeight;
+            }
+
+            // --- ビーズを空きスロットに追加 ---
+            function placeBead(colorId) {
+                if (isGameOver) return;
+                const emptyIdx = currentSlots.indexOf(null);
+                if (emptyIdx === -1) return;
+
+                currentSlots[emptyIdx] = colorId;
+                const colorObj = COLOR_MAP[colorId];
+                playTone('bead', colorObj.pitch);
+                renderSlots();
+            }
+
+            // --- 指定スロットのビーズを取り消す ---
+            function removeSlotAt(index) {
+                if (isGameOver) return;
+                if (currentSlots[index] !== null) {
+                    currentSlots[index] = null;
+                    playTone('delete');
+                    renderSlots();
+                }
+            }
+
+            // --- 右端（最後に入れた）ビーズを1つ消す ---
+            function removeLastBead() {
+                if (isGameOver) return;
+                for (let i = SLOTS_COUNT - 1; i >= 0; i--) {
+                    if (currentSlots[i] !== null) {
+                        currentSlots[i] = null;
+                        playTone('delete');
+                        renderSlots();
+                        return;
+                    }
+                }
+            }
+
+            // --- 全スロット消去 ---
+            function clearAllSlots() {
+                if (isGameOver) return;
+                if (currentSlots.some(s => s !== null)) {
+                    currentSlots = [null, null, null, null];
+                    playTone('delete');
+                    renderSlots();
+                }
+            }
+
+            // --- 判定実行 ---
+            function submitGuess() {
+                if (isGameOver) return;
+                if (currentSlots.includes(null)) return;
+
+                const guess = [...currentSlots];
+                const { hit, blow } = evaluateBeads(guess, secretBeads);
+
+                // 履歴に追加
+                historyList.push({
+                    beads: guess,
+                    hit,
+                    blow
+                });
+                renderHistory();
+
+                if (hit === SLOTS_COUNT) {
+                    // クリア処理
+                    playTone('win');
+                    isGameOver = true;
+                    sayMessage("大正解！すべてのビーズが一致したよ！");
+
+                    // 正解のビーズ並びを描画
+                    revealBeadsEl.innerHTML = secretBeads.map(cId => {
+                        const cObj = COLOR_MAP[cId];
+                        return `<div class="flex flex-col items-center gap-0.5">
+                            <span class="bead-3d ${cObj.class} w-9 h-9 block"></span>
+                            <span class="text-[9px] font-bold text-stone-600">${cObj.name}</span>
+                        </div>`;
+                    }).join('');
+
+                    finalAttemptsEl.textContent = historyList.length;
+                    paletteArea.classList.add('hidden');
+                    clearArea.classList.remove('hidden');
+                    clearArea.classList.add('flex');
+                    renderSlots();
+                } else {
+                    // 不正解時：結果メッセージ表示＆次の入力へ
+                    playTone('judge');
+                    sayMessage(
+                        `結果は ${hit} HIT・${blow} BLOW だよ！`,
+                        2200,
+                        "次の4つのビーズを並べてね！"
+                    );
+                    currentSlots = [null, null, null, null];
+                    renderSlots();
+                }
+            }
+
+            // --- ゲーム開始・初期化 ---
+            function startGame() {
+                createSecretBeads();
+                currentSlots = [null, null, null, null];
+                historyList = [];
+                isGameOver = false;
+
+                renderHistory();
+                renderSlots();
+
+                paletteArea.classList.remove('hidden');
+                clearArea.classList.add('hidden');
+                clearArea.classList.remove('flex');
+
+                sayMessage("ビーズを4つ選んで並べてね！");
+            }
+
+            // --- イベントリスナー ---
+            paletteButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    placeBead(btn.getAttribute('data-color'));
+                });
+            });
+
+            slotButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const idx = parseInt(btn.getAttribute('data-slot'), 10);
+                    removeSlotAt(idx);
+                });
+            });
+
+            btnBackspace.addEventListener('click', removeLastBead);
+            btnClear.addEventListener('click', clearAllSlots);
+            btnSubmit.addEventListener('click', submitGuess);
+
+            btnResetTop.addEventListener('click', () => {
+                playTone('start');
+                startGame();
+            });
+
+            btnPlayAgain.addEventListener('click', () => {
+                playTone('start');
+                startGame();
+            });
+
+            // キーボード操作対応（1〜6で色選択、BackSpace、Enter）
+            document.addEventListener('keydown', (e) => {
+                if (!rulesModal.classList.contains('hidden')) {
+                    if (e.key === 'Escape') {
+                        rulesModal.classList.add('hidden');
+                        rulesModal.classList.remove('flex');
+                    }
+                    return;
+                }
+
+                if (e.key >= '1' && e.key <= '6') {
+                    const colorIndex = parseInt(e.key, 10) - 1;
+                    placeBead(BEAD_COLORS[colorIndex].id);
+                } else if (e.key === 'Backspace' || e.key === 'Delete') {
+                    removeLastBead();
+                } else if (e.key === 'Escape') {
+                    clearAllSlots();
+                } else if (e.key === 'Enter') {
+                    if (isGameOver) {
+                        playTone('start');
+                        startGame();
+                    } else if (!currentSlots.includes(null)) {
+                        submitGuess();
+                    }
+                }
+            });
+
+            // 効果音切り替え
+            btnSound.addEventListener('click', () => {
+                soundEnabled = !soundEnabled;
+                if (soundEnabled) {
+                    iconSound.className = 'fa-solid fa-volume-high';
+                    playTone('bead', 'C5');
+                } else {
+                    iconSound.className = 'fa-solid fa-volume-xmark text-amber-300';
+                }
+            });
+
+            // ルールモーダル開閉
+            btnRules.addEventListener('click', () => {
+                rulesModal.classList.remove('hidden');
+                rulesModal.classList.add('flex');
+            });
+            const closeRules = () => {
+                rulesModal.classList.add('hidden');
+                rulesModal.classList.remove('flex');
+            };
+            btnCloseRules.addEventListener('click', closeRules);
+            btnConfirmRules.addEventListener('click', closeRules);
+            rulesModal.addEventListener('click', (e) => {
+                if (e.target === rulesModal) closeRules();
+            });
+
+            // 初回スタート
+            startGame();
+        });
+    </script>
+</body>
+</html>
