@@ -1,846 +1,1712 @@
 <!DOCTYPE html>
-<html lang="ja">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>カラフルビーズ・ヒット＆ブロー (Color Hit & Blow)</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts (Inter & M PLUS Rounded 1c for Scratch-like friendly feel) -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
-    <!-- Font Awesome for icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- Tone.js for procedural sound effects (no external audio URLs needed) -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+<!-- saved from url=(0066)file:///C:/Users/H4144/Downloads/cyber_hit_blow_bead_protocol.html -->
+<html lang="ja"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CYBER HIT &amp; BLOW // BEAD PROTOCOL</title>
+  <style>
+    :root {
+      --bg-void: #04070e;
+      --bg-panel: rgba(10, 16, 30, 0.92);
+      --bg-sub: rgba(6, 11, 22, 0.85);
+      --bg-col: rgba(13, 21, 38, 0.72);
+      --bg-col-active: rgba(18, 36, 66, 0.94);
+      --border-dim: rgba(0, 243, 255, 0.2);
+      --border-glow: rgba(0, 243, 255, 0.65);
+      --neon-cyan: #00f3ff;
+      --neon-pink: #ff007f;
+      --neon-green: #00ff88;
+      --neon-yellow: #ffe600;
+      --neon-orange: #ff6b00;
+      --neon-purple: #b829ff;
+      --text-main: #e6f4ff;
+      --text-dim: #6c86a8;
+      --font-mono: 'Consolas', 'Monaco', 'Courier New', 'Meiryo', monospace;
+      --font-hud: 'Segoe UI', 'Arial Black', 'Meiryo', sans-serif;
+    }
 
-    <style>
-        body {
-            font-family: 'M PLUS Rounded 1c', 'Inter', sans-serif;
-            background-color: #f5efe6;
-            background-image: radial-gradient(#d6c7b2 1px, transparent 1px);
-            background-size: 20px 20px;
-            user-select: none;
-            -webkit-tap-highlight-color: transparent;
-        }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
 
-        /* 木目調ボード風コンテナ */
-        .wood-board {
-            background: linear-gradient(145deg, #fffcf7 0%, #f7efe2 100%);
-            border: 4px solid #c89d6c;
-            box-shadow: 0 20px 35px -10px rgba(101, 67, 33, 0.25), inset 0 2px 4px rgba(255, 255, 255, 0.8);
-        }
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background-color: var(--bg-void);
+      background-image:
+        radial-gradient(circle at 18% 20%, rgba(0, 243, 255, 0.11) 0%, transparent 45%),
+        radial-gradient(circle at 85% 85%, rgba(255, 0, 127, 0.08) 0%, transparent 45%),
+        linear-gradient(rgba(0, 243, 255, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 243, 255, 0.035) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 26px 26px, 26px 26px;
+      color: var(--text-main);
+      font-family: var(--font-mono);
+    }
 
-        /* アクリルケース・くぼみスロット */
-        .bead-hole {
-            background: radial-gradient(circle at 35% 35%, #e2d5c3 0%, #cbb89d 100%);
-            box-shadow: inset 0 4px 8px rgba(82, 54, 24, 0.35), 0 1px 0 rgba(255, 255, 255, 0.8);
-        }
+    /* CRT Scanline Overlay */
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.14) 0px,
+        rgba(0, 0, 0, 0.14) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      pointer-events: none;
+      z-index: 999;
+    }
 
-        /* 立体的な光沢ビーズの共通スタイル */
-        .bead-3d {
-            position: relative;
-            border-radius: 9999px;
-            box-shadow:
-                inset -4px -5px 10px rgba(0, 0, 0, 0.35),
-                inset 3px 3px 8px rgba(255, 255, 255, 0.65),
-                0 5px 10px rgba(0, 0, 0, 0.22);
-            transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease;
-        }
-        /* ビーズのハイライト（ツヤ） */
-        .bead-3d::after {
-            content: '';
-            position: absolute;
-            top: 14%;
-            left: 18%;
-            width: 30%;
-            height: 20%;
-            border-radius: 9999px;
-            background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0) 75%);
-            transform: rotate(-28deg);
-            pointer-events: none;
-        }
+    /* Main Viewport Container */
+    .app-shell {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      padding: 10px 14px;
+      gap: 10px;
+    }
 
-        /* ミニビーズ（履歴リスト用） */
-        .bead-mini {
-            position: relative;
-            border-radius: 9999px;
-            box-shadow:
-                inset -2px -2px 4px rgba(0, 0, 0, 0.35),
-                inset 1.5px 1.5px 3px rgba(255, 255, 255, 0.7),
-                0 2px 4px rgba(0, 0, 0, 0.2);
-        }
-        .bead-mini::after {
-            content: '';
-            position: absolute;
-            top: 15%;
-            left: 20%;
-            width: 30%;
-            height: 20%;
-            border-radius: 9999px;
-            background: rgba(255, 255, 255, 0.85);
-            transform: rotate(-25deg);
-        }
+    /* ================= TOP COMPACT HEADER ================= */
+    .top-header {
+      height: 48px;
+      min-height: 48px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-glow);
+      border-radius: 10px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 0 20px rgba(0, 243, 255, 0.14), inset 0 0 12px rgba(0, 243, 255, 0.06);
+    }
 
-        /* 各ビーズカラー定義 */
-        .bead-red    { background: radial-gradient(circle at 35% 30%, #ff6b6b, #dc2626 70%, #991b1b 100%); }
-        .bead-blue   { background: radial-gradient(circle at 35% 30%, #60a5fa, #2563eb 70%, #1e3a8a 100%); }
-        .bead-yellow { background: radial-gradient(circle at 35% 30%, #fef08a, #eab308 70%, #a16207 100%); }
-        .bead-green  { background: radial-gradient(circle at 35% 30%, #4ade80, #16a34a 70%, #14532d 100%); }
-        .bead-purple { background: radial-gradient(circle at 35% 30%, #c084fc, #9333ea 70%, #581c87 100%); }
-        .bead-orange { background: radial-gradient(circle at 35% 30%, #fdba74, #ea580c 70%, #9a3412 100%); }
+    .brand-area {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      white-space: nowrap;
+    }
 
-        /* 吹き出しスタイル */
-        .scratch-bubble {
-            position: relative;
-            background: #ffffff;
-            border: 3px solid #d6bea2;
-            border-radius: 1.25rem;
-            box-shadow: 0 4px 6px -1px rgba(82, 54, 24, 0.08);
-            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
-        }
-        .scratch-bubble::after {
-            content: '';
-            position: absolute;
-            bottom: -14px;
-            left: 36px;
-            border-width: 14px 14px 0 0;
-            border-style: solid;
-            border-color: #ffffff transparent transparent transparent;
-            display: block;
-            width: 0;
-        }
-        .scratch-bubble::before {
-            content: '';
-            position: absolute;
-            bottom: -18px;
-            left: 33px;
-            border-width: 17px 17px 0 0;
-            border-style: solid;
-            border-color: #d6bea2 transparent transparent transparent;
-            display: block;
-            width: 0;
-        }
+    .brand-title {
+      font-family: var(--font-hud);
+      font-size: 1.05rem;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      color: var(--neon-cyan);
+      text-shadow: 0 0 10px rgba(0, 243, 255, 0.65);
+    }
 
-        /* キャラクターのアニメーション */
-        @keyframes bounce-gentle {
-            0%, 100% { transform: translateY(0); }
-            50% { transform: translateY(-4px); }
-        }
-        .animate-bounce-gentle {
-            animation: bounce-gentle 2.5s infinite ease-in-out;
-        }
+    .rule-chips {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.72rem;
+    }
 
-        @keyframes pop-in {
-            0% { transform: scale(0.75); opacity: 0; }
-            100% { transform: scale(1); opacity: 1; }
-        }
-        .animate-pop {
-            animation: pop-in 0.22s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-        }
+    .chip {
+      background: rgba(0, 243, 255, 0.08);
+      border: 1px solid var(--border-dim);
+      color: var(--text-main);
+      padding: 2px 8px;
+      border-radius: 5px;
+      letter-spacing: 0.04em;
+    }
 
-        /* カスタムスクロールバー */
-        .scratch-list::-webkit-scrollbar {
-            width: 7px;
-        }
-        .scratch-list::-webkit-scrollbar-track {
-            background: #ede3d5;
-            border-radius: 4px;
-        }
-        .scratch-list::-webkit-scrollbar-thumb {
-            background: #bfa382;
-            border-radius: 4px;
-        }
-        .scratch-list::-webkit-scrollbar-thumb:hover {
-            background: #9e815e;
-        }
-    </style>
+    .chip.accent {
+      border-color: rgba(255, 0, 127, 0.45);
+      color: #ff66b3;
+    }
+
+    /* Remaining Turn 10-Segment Gauge */
+    .gauge-area {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .gauge-label {
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      white-space: nowrap;
+    }
+
+    .gauge-label strong {
+      color: var(--neon-green);
+      font-size: 0.88rem;
+    }
+
+    .turn-gauge {
+      display: flex;
+      gap: 4px;
+      background: rgba(4, 7, 14, 0.85);
+      padding: 4px 6px;
+      border-radius: 6px;
+      border: 1px solid var(--border-dim);
+    }
+
+    .gauge-seg {
+      width: 12px;
+      height: 14px;
+      border-radius: 2px;
+      background: rgba(255, 255, 255, 0.08);
+      transition: all 0.25s ease;
+    }
+
+    .gauge-seg.remaining {
+      background: var(--neon-cyan);
+      box-shadow: 0 0 7px rgba(0, 243, 255, 0.7);
+    }
+
+    .gauge-seg.danger {
+      background: var(--neon-pink);
+      box-shadow: 0 0 8px rgba(255, 0, 127, 0.85);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hud-icon-btn {
+      height: 32px;
+      padding: 0 10px;
+      background: rgba(0, 243, 255, 0.09);
+      border: 1px solid var(--border-dim);
+      border-radius: 6px;
+      color: var(--neon-cyan);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: bold;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.18s ease;
+      white-space: nowrap;
+    }
+
+    .hud-icon-btn:hover {
+      background: rgba(0, 243, 255, 0.22);
+      border-color: var(--neon-cyan);
+      box-shadow: 0 0 10px rgba(0, 243, 255, 0.4);
+    }
+
+    .hud-icon-btn.muted {
+      color: var(--text-dim);
+      border-color: rgba(255, 255, 255, 0.12);
+    }
+
+    /* ================= MAIN 2-PANE HORIZONTAL WORKSPACE ================= */
+    .workspace {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      overflow-y: hidden;
+    }
+
+    /* LEFT PANE: CONTROL CONSOLE (36% ~ 40%) */
+    .left-console {
+      flex: 0 0 38%;
+      min-width: 340px;
+      max-width: 460px;
+      height: 100%;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-glow);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      position: relative;
+      box-shadow: 0 0 24px rgba(0, 243, 255, 0.1);
+    }
+
+    /* Section Boxes inside Left Console */
+    .console-block {
+      background: var(--bg-sub);
+      border: 1px solid var(--border-dim);
+      border-radius: 10px;
+      padding: 9px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .block-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      letter-spacing: 0.06em;
+    }
+
+    .block-header .status-tag {
+      color: var(--neon-cyan);
+      font-weight: bold;
+    }
+
+    /* Target Secret Display */
+    .secret-row {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      padding: 2px 0;
+    }
+
+    .secret-socket {
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
+      background: rgba(3, 6, 12, 0.9);
+      border: 1px solid rgba(255, 0, 127, 0.45);
+      display: grid;
+      place-items: center;
+      font-weight: bold;
+      font-size: 0.95rem;
+      color: var(--neon-pink);
+      text-shadow: 0 0 8px rgba(255, 0, 127, 0.7);
+      box-shadow: inset 0 0 10px rgba(255, 0, 127, 0.12);
+      transition: all 0.3s ease;
+    }
+
+    .secret-socket.revealed {
+      border-color: var(--neon-green);
+      box-shadow: 0 0 12px rgba(0, 255, 136, 0.35);
+    }
+
+    /* Current 4 Input Sockets */
+    .input-sockets-row {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      padding: 4px 0;
+    }
+
+    .input-socket {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: rgba(3, 6, 12, 0.92);
+      border: 2px dashed rgba(0, 243, 255, 0.35);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      position: relative;
+      transition: all 0.18s ease;
+    }
+
+    .input-socket:hover {
+      border-color: var(--neon-cyan);
+      transform: scale(1.06);
+    }
+
+    .input-socket.selected {
+      border-style: solid;
+      border-color: #ffffff;
+      box-shadow: 0 0 16px rgba(0, 243, 255, 0.85), inset 0 0 10px rgba(0, 243, 255, 0.35);
+    }
+
+    .socket-num {
+      position: absolute;
+      bottom: -15px;
+      font-size: 0.62rem;
+      color: var(--text-dim);
+    }
+
+    .input-socket.selected .socket-num {
+      color: var(--neon-cyan);
+      font-weight: bold;
+    }
+
+    /* Glowing 3D-like Cyber Beads */
+    .bead {
+      border-radius: 50%;
+      position: relative;
+      display: grid;
+      place-items: center;
+      animation: beadPop 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+      flex-shrink: 0;
+    }
+
+    .bead.lg {
+      width: 42px;
+      height: 42px;
+    }
+
+    .bead.md {
+      width: 34px;
+      height: 34px;
+    }
+
+    .bead.sm {
+      width: 28px;
+      height: 28px;
+    }
+
+    @keyframes beadPop {
+      0% { transform: scale(0.35); opacity: 0.3; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    /* Specular glass highlight */
+    .bead::before {
+      content: "";
+      position: absolute;
+      top: 14%;
+      left: 20%;
+      width: 32%;
+      height: 18%;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.72);
+      transform: rotate(-28deg);
+      pointer-events: none;
+    }
+
+    .bead-inner {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1;
+      color: rgba(4, 7, 14, 0.86);
+      font-weight: 900;
+      pointer-events: none;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+
+    .bead.lg .bead-glyph { font-size: 0.82rem; }
+    .bead.lg .bead-code { font-size: 0.56rem; margin-top: 1px; }
+
+    .bead.md .bead-glyph { font-size: 0.72rem; }
+    .bead.md .bead-code { font-size: 0.5rem; }
+
+    .bead.sm .bead-glyph { font-size: 0.65rem; }
+    .bead.sm .bead-code { display: none; }
+
+    /* 6-Color Palette Grid */
+    .palette-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .palette-card {
+      background: rgba(15, 24, 44, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 9px;
+      padding: 7px 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      position: relative;
+      transition: all 0.16s ease;
+    }
+
+    .palette-card:hover {
+      border-color: var(--neon-cyan);
+      background: rgba(24, 40, 72, 0.95);
+      transform: translateY(-1px);
+    }
+
+    .palette-card:active {
+      transform: scale(0.97);
+    }
+
+    .palette-card.memo-eliminated {
+      opacity: 0.34;
+      filter: grayscale(0.8);
+      border-color: rgba(255, 0, 127, 0.45);
+    }
+
+    .palette-card.memo-confirmed {
+      border-color: var(--neon-green);
+      background: rgba(0, 255, 136, 0.08);
+      box-shadow: 0 0 10px rgba(0, 255, 136, 0.25);
+    }
+
+    .palette-info {
+      display: flex;
+      flex-direction: column;
+      text-align: left;
+    }
+
+    .palette-name {
+      font-size: 0.75rem;
+      font-weight: bold;
+      color: var(--text-main);
+    }
+
+    .palette-sub {
+      font-size: 0.62rem;
+      color: var(--text-dim);
+    }
+
+    .memo-toggle {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+      background: rgba(4, 7, 14, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: var(--text-dim);
+      font-size: 0.68rem;
+      font-weight: bold;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      z-index: 2;
+    }
+
+    .memo-toggle:hover {
+      border-color: var(--neon-cyan);
+      color: #fff;
+    }
+
+    .palette-card.memo-eliminated .memo-toggle {
+      color: var(--neon-pink);
+      border-color: var(--neon-pink);
+    }
+
+    .palette-card.memo-confirmed .memo-toggle {
+      color: var(--neon-green);
+      border-color: var(--neon-green);
+    }
+
+    /* Action Buttons */
+    .action-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .sub-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .cyber-btn {
+      font-family: var(--font-mono);
+      font-weight: bold;
+      border-radius: 8px;
+      border: 1px solid;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-undo {
+      padding: 8px;
+      font-size: 0.78rem;
+      background: rgba(255, 107, 0, 0.1);
+      border-color: rgba(255, 107, 0, 0.45);
+      color: var(--neon-orange);
+    }
+    .btn-undo:hover:not(:disabled) {
+      background: rgba(255, 107, 0, 0.24);
+      box-shadow: 0 0 10px rgba(255, 107, 0, 0.35);
+    }
+
+    .btn-clear {
+      padding: 8px;
+      font-size: 0.78rem;
+      background: rgba(255, 0, 127, 0.1);
+      border-color: rgba(255, 0, 127, 0.45);
+      color: var(--neon-pink);
+    }
+    .btn-clear:hover:not(:disabled) {
+      background: rgba(255, 0, 127, 0.24);
+      box-shadow: 0 0 10px rgba(255, 0, 127, 0.35);
+    }
+
+    .btn-execute {
+      padding: 12px;
+      font-size: 0.92rem;
+      letter-spacing: 0.08em;
+      background: linear-gradient(135deg, rgba(0, 243, 255, 0.25), rgba(0, 255, 136, 0.25));
+      border-color: var(--neon-cyan);
+      color: #ffffff;
+      text-shadow: 0 0 8px rgba(0, 243, 255, 0.85);
+      box-shadow: 0 0 16px rgba(0, 243, 255, 0.28);
+    }
+
+    .btn-execute:hover:not(:disabled) {
+      background: linear-gradient(135deg, rgba(0, 243, 255, 0.42), rgba(0, 255, 136, 0.42));
+      box-shadow: 0 0 24px rgba(0, 243, 255, 0.6);
+      transform: translateY(-1px);
+    }
+
+    .cyber-btn:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+      box-shadow: none;
+      transform: none;
+    }
+
+    /* RIGHT PANE: HORIZONTAL 10-TURN TIMELINE BOARD (60% ~ 64%) */
+    .right-board {
+      flex: 1;
+      min-width: 580px;
+      height: 100%;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-glow);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: 0 0 24px rgba(0, 243, 255, 0.1);
+    }
+
+    .board-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.74rem;
+      color: var(--text-dim);
+      padding: 0 4px;
+    }
+
+    .legend-inline {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .legend-dot-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--text-main);
+    }
+
+    .pin-sample {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .pin-sample.hit {
+      background: var(--neon-green);
+      box-shadow: 0 0 7px var(--neon-green);
+    }
+
+    .pin-sample.blow {
+      background: var(--neon-yellow);
+      box-shadow: 0 0 7px var(--neon-yellow);
+    }
+
+    /* 10 Vertical Columns arranged Left -> Right */
+    .columns-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 6px;
+    }
+
+    .turn-column {
+      height: 100%;
+      background: var(--bg-col);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 9px;
+      padding: 8px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      opacity: 0.52;
+      transition: all 0.25s ease;
+    }
+
+    .turn-column.completed {
+      opacity: 0.96;
+      border-color: rgba(0, 243, 255, 0.28);
+      background: rgba(14, 24, 44, 0.85);
+    }
+
+    .turn-column.active {
+      opacity: 1;
+      background: var(--bg-col-active);
+      border: 1.5px solid var(--neon-cyan);
+      box-shadow: 0 0 16px rgba(0, 243, 255, 0.28), inset 0 0 12px rgba(0, 243, 255, 0.1);
+    }
+
+    .col-header {
+      text-align: center;
+      width: 100%;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding-bottom: 4px;
+    }
+
+    .col-turn-label {
+      font-size: 0.56rem;
+      color: var(--text-dim);
+      display: block;
+    }
+
+    .col-turn-num {
+      font-size: 0.86rem;
+      font-weight: bold;
+      color: var(--text-dim);
+    }
+
+    .turn-column.active .col-turn-num {
+      color: var(--neon-cyan);
+      text-shadow: 0 0 8px var(--neon-cyan);
+    }
+
+    .turn-column.completed .col-turn-num {
+      color: var(--text-main);
+    }
+
+    /* 4 Vertical Bead Slots inside each Turn Column */
+    .col-beads-stack {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 0;
+    }
+
+    .col-slot {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: rgba(4, 7, 14, 0.82);
+      border: 1px dashed rgba(108, 134, 168, 0.3);
+      display: grid;
+      place-items: center;
+    }
+
+    .turn-column.active .col-slot {
+      border-color: rgba(0, 243, 255, 0.45);
+    }
+
+    /* Judgment Indicator at Bottom of Column */
+    .col-judgment {
+      width: 100%;
+      background: rgba(4, 7, 14, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 7px;
+      padding: 6px 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .pins-2x2 {
+      display: grid;
+      grid-template-columns: repeat(2, 9px);
+      grid-template-rows: repeat(2, 9px);
+      gap: 4px;
+    }
+
+    .judge-pin {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+      transition: all 0.3s ease;
+    }
+
+    .judge-pin.hit {
+      background: var(--neon-green);
+      box-shadow: 0 0 7px var(--neon-green), 0 0 11px var(--neon-green);
+    }
+
+    .judge-pin.blow {
+      background: var(--neon-yellow);
+      box-shadow: 0 0 7px var(--neon-yellow);
+    }
+
+    .judge-badge {
+      font-size: 0.64rem;
+      font-weight: bold;
+      letter-spacing: -0.02em;
+      color: var(--text-dim);
+      white-space: nowrap;
+    }
+
+    .judge-badge .h-val {
+      color: var(--neon-green);
+    }
+
+    .judge-badge .b-val {
+      color: var(--neon-yellow);
+    }
+
+    /* ================= MODALS & TOAST ================= */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 5, 11, 0.85);
+      backdrop-filter: blur(8px);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-overlay.show {
+      display: flex;
+      animation: fadeIn 0.2s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 460px;
+      background: #0a1020;
+      border: 1.5px solid var(--neon-cyan);
+      border-radius: 14px;
+      padding: 22px;
+      text-align: center;
+      box-shadow: 0 0 40px rgba(0, 243, 255, 0.3);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-box.win {
+      border-color: var(--neon-green);
+      box-shadow: 0 0 40px rgba(0, 255, 136, 0.35);
+    }
+
+    .modal-box.lose {
+      border-color: var(--neon-pink);
+      box-shadow: 0 0 40px rgba(255, 0, 127, 0.35);
+    }
+
+    .modal-title {
+      font-family: var(--font-hud);
+      font-size: 1.35rem;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+    }
+
+    .modal-box.win .modal-title {
+      color: var(--neon-green);
+      text-shadow: 0 0 12px rgba(0, 255, 136, 0.65);
+    }
+
+    .modal-box.lose .modal-title {
+      color: var(--neon-pink);
+      text-shadow: 0 0 12px rgba(255, 0, 127, 0.65);
+    }
+
+    .modal-text {
+      font-size: 0.85rem;
+      line-height: 1.55;
+      color: var(--text-main);
+    }
+
+    .modal-secret-panel {
+      background: rgba(4, 7, 14, 0.9);
+      border: 1px solid var(--border-dim);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .modal-secret-beads {
+      display: flex;
+      gap: 14px;
+      justify-content: center;
+    }
+
+    .help-grid {
+      text-align: left;
+      font-size: 0.8rem;
+      line-height: 1.55;
+      background: rgba(4, 7, 14, 0.8);
+      border: 1px solid var(--border-dim);
+      border-radius: 8px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .help-grid strong {
+      color: var(--neon-cyan);
+    }
+
+    .toast-banner {
+      position: fixed;
+      top: 64px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-12px);
+      background: rgba(10, 16, 30, 0.96);
+      border: 1px solid var(--neon-cyan);
+      color: var(--neon-cyan);
+      padding: 7px 16px;
+      border-radius: 7px;
+      font-size: 0.78rem;
+      box-shadow: 0 0 16px rgba(0, 243, 255, 0.35);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      z-index: 200;
+    }
+
+    .toast-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Height-compact adjustment for smaller laptop screens */
+    @media (max-height: 660px) {
+      .app-shell { padding: 6px 10px; gap: 6px; }
+      .top-header { height: 42px; min-height: 42px; }
+      .left-console { padding: 8px 10px; gap: 6px; }
+      .console-block { padding: 6px 10px; gap: 4px; }
+      .input-socket { width: 44px; height: 44px; }
+      .bead.lg { width: 36px; height: 36px; }
+      .col-beads-stack { gap: 4px; }
+      .col-slot { width: 28px; height: 28px; }
+      .bead.sm { width: 24px; height: 24px; }
+      .btn-execute { padding: 9px; }
+    }
+  </style>
 </head>
-<body class="min-h-screen flex flex-col items-center justify-center p-3 sm:p-6 text-stone-800">
+<body>
+  <div id="toastBanner" class="toast-banner"></div>
 
-    <!-- メインコンテナ（木製ボード風） -->
-    <main class="w-full max-w-lg wood-board rounded-3xl overflow-hidden flex flex-col">
-        
-        <!-- ヘッダーバー -->
-        <header class="bg-gradient-to-r from-amber-600 to-orange-500 text-white px-4 py-3 flex items-center justify-between shadow-sm">
-            <div class="flex items-center gap-2.5">
-                <!-- リセットボタン -->
-                <button id="btn-reset-top" title="新しいゲームを始める" class="bg-white/20 hover:bg-white/30 active:scale-95 transition p-2 rounded-xl flex items-center justify-center shadow-inner">
-                    <i class="fa-solid fa-rotate-right text-amber-100 text-lg drop-shadow"></i>
-                </button>
-                <div>
-                    <h1 class="font-extrabold text-base sm:text-lg tracking-wide leading-tight flex items-center gap-1.5">
-                        <span>カラフルビーズ・ヒット＆ブロー</span>
-                    </h1>
-                    <p class="text-[11px] text-amber-100 font-medium">6色のビーズから4つの並びを当てよう！（同色あり）</p>
-                </div>
-            </div>
-
-            <div class="flex items-center gap-2">
-                <!-- 効果音ON/OFF -->
-                <button id="btn-sound" title="効果音の切り替え" class="bg-amber-800/40 hover:bg-amber-800/60 active:scale-95 transition px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1">
-                    <i id="icon-sound" class="fa-solid fa-volume-high"></i>
-                </button>
-                <!-- ルールボタン -->
-                <button id="btn-rules" class="bg-yellow-300 hover:bg-yellow-400 text-stone-900 active:scale-95 transition px-3 py-1.5 rounded-xl text-xs font-extrabold shadow-sm flex items-center gap-1">
-                    <i class="fa-solid fa-circle-question"></i> ルール
-                </button>
-            </div>
-        </header>
-
-        <!-- ステージ＆履歴エリア -->
-        <section class="p-4 border-b-2 border-amber-200/80">
-            
-            <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-stretch">
-                
-                <!-- 左側：案内キャラクターと吹き出し -->
-                <div class="sm:col-span-5 flex flex-col justify-between bg-white/80 rounded-2xl p-3 border border-amber-200/80 shadow-sm">
-                    <!-- 吹き出し -->
-                    <div id="speech-bubble" class="scratch-bubble p-3 mb-4 min-h-[78px] flex items-center justify-center text-center">
-                        <p id="speech-text" class="text-xs sm:text-sm font-extrabold text-stone-800 leading-snug">
-                            ビーズを4つ選んで並べてね！
-                        </p>
-                    </div>
-
-                    <!-- キャラクターアバター -->
-                    <div class="flex items-end justify-between px-1">
-                        <div class="w-14 h-14 sm:w-16 sm:h-16 animate-bounce-gentle">
-                            <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-md">
-                                <polygon points="20,40 15,12 42,28" fill="#fb923c" stroke="#ea580c" stroke-width="3" stroke-linejoin="round"/>
-                                <polygon points="80,40 85,12 58,28" fill="#fb923c" stroke="#ea580c" stroke-width="3" stroke-linejoin="round"/>
-                                <ellipse cx="50" cy="56" rx="36" ry="30" fill="#fb923c" stroke="#ea580c" stroke-width="3"/>
-                                <ellipse cx="50" cy="64" rx="22" ry="16" fill="#fff7ed"/>
-                                <circle cx="36" cy="48" r="5" fill="#1e293b"/>
-                                <circle cx="38" cy="46" r="1.5" fill="#ffffff"/>
-                                <circle cx="64" cy="48" r="5" fill="#1e293b"/>
-                                <circle cx="66" cy="46" r="1.5" fill="#ffffff"/>
-                                <polygon points="46,56 54,56 50,61" fill="#f43f5e"/>
-                                <path d="M 42 66 Q 50 72 58 66" fill="none" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round"/>
-                                <line x1="12" y1="54" x2="26" y2="56" stroke="#9a3412" stroke-width="2" stroke-linecap="round"/>
-                                <line x1="12" y1="62" x2="26" y2="61" stroke="#9a3412" stroke-width="2" stroke-linecap="round"/>
-                                <line x1="88" y1="54" x2="74" y2="56" stroke="#9a3412" stroke-width="2" stroke-linecap="round"/>
-                                <line x1="88" y1="62" x2="74" y2="61" stroke="#9a3412" stroke-width="2" stroke-linecap="round"/>
-                            </svg>
-                        </div>
-                        <div class="text-right">
-                            <span class="inline-block bg-amber-100 text-amber-800 text-[11px] font-bold px-2.5 py-1 rounded-full border border-amber-300">
-                                ターン: <span id="attempt-count" class="text-sm font-extrabold">0</span>
-                            </span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 右側：履歴リスト（hint）アクリルケース風 -->
-                <div class="sm:col-span-7 bg-[#f2e8d9] rounded-2xl border-2 border-[#d4bc9e] flex flex-col overflow-hidden shadow-inner h-56 sm:h-auto">
-                    <!-- リストヘッダー -->
-                    <div class="bg-[#e6d7c3] px-3 py-1.5 border-b border-[#d4bc9e] flex items-center justify-between">
-                        <span class="text-xs font-extrabold text-stone-700 flex items-center gap-1.5">
-                            <i class="fa-solid fa-clock-rotate-left text-amber-700"></i>
-                            履歴 (hint)
-                        </span>
-                        <div class="flex items-center gap-2 text-[10px] font-extrabold">
-                            <span class="flex items-center gap-1 text-emerald-700"><span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span>HIT</span>
-                            <span class="flex items-center gap-1 text-amber-700"><span class="w-2 h-2 rounded-full bg-amber-500 inline-block"></span>BLOW</span>
-                        </div>
-                    </div>
-                    
-                    <!-- リスト項目一覧 -->
-                    <div id="hint-list-container" class="scratch-list flex-1 overflow-y-auto p-2 space-y-1.5">
-                        <div id="hint-empty-msg" class="h-full flex items-center justify-center text-stone-400 text-xs">
-                            まだ履歴がありません
-                        </div>
-                    </div>
-                </div>
-
-            </div>
-        </section>
-
-        <!-- ビーズスロット＆カラーパレットエリア -->
-        <section class="p-4 sm:p-5 bg-white/60 flex-1 flex flex-col justify-between">
-            
-            <!-- 4つのビーズスロット（木のくぼみボード） -->
-            <div class="mb-4">
-                <div class="flex items-center justify-between mb-2 px-1">
-                    <span class="text-xs font-bold text-stone-600 flex items-center gap-1">
-                        <i class="fa-solid fa-hand-pointer text-amber-600"></i>
-                        スロットをタップで個別に取り消し可能
-                    </span>
-                    <span class="text-[11px] font-extrabold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full border border-amber-200">
-                        同色の重複OK！
-                    </span>
-                </div>
-
-                <div class="bg-[#e8d8c3] p-3 sm:p-4 rounded-2xl border-2 border-[#cbb394] shadow-inner">
-                    <div id="bead-slots" class="grid grid-cols-4 gap-3 sm:gap-4 justify-items-center">
-                        <button type="button" data-slot="0" aria-label="1番目のスロット" class="bead-slot bead-hole w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center relative transition-transform active:scale-95 focus:outline-none"></button>
-                        <button type="button" data-slot="1" aria-label="2番目のスロット" class="bead-slot bead-hole w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center relative transition-transform active:scale-95 focus:outline-none"></button>
-                        <button type="button" data-slot="2" aria-label="3番目のスロット" class="bead-slot bead-hole w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center relative transition-transform active:scale-95 focus:outline-none"></button>
-                        <button type="button" data-slot="3" aria-label="4番目のスロット" class="bead-slot bead-hole w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center relative transition-transform active:scale-95 focus:outline-none"></button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- ゲーム中：6色ビーズパレット＆操作ボタン -->
-            <div id="palette-area" class="space-y-3">
-                <div class="bg-white/90 p-3 rounded-2xl border border-amber-200/90 shadow-sm">
-                    <p class="text-[11px] font-bold text-stone-500 text-center mb-2.5">下のビーズをタップして並べよう</p>
-                    <div class="grid grid-cols-6 gap-2 sm:gap-3 justify-items-center">
-                        <button type="button" data-color="red" title="あか (1)" class="palette-btn flex flex-col items-center gap-1 group active:scale-90 transition-transform">
-                            <span class="bead-3d bead-red w-10 h-10 sm:w-12 sm:h-12 block group-hover:scale-105"></span>
-                            <span class="text-[10px] font-extrabold text-stone-600">あか</span>
-                        </button>
-                        <button type="button" data-color="blue" title="あお (2)" class="palette-btn flex flex-col items-center gap-1 group active:scale-90 transition-transform">
-                            <span class="bead-3d bead-blue w-10 h-10 sm:w-12 sm:h-12 block group-hover:scale-105"></span>
-                            <span class="text-[10px] font-extrabold text-stone-600">あお</span>
-                        </button>
-                        <button type="button" data-color="yellow" title="きいろ (3)" class="palette-btn flex flex-col items-center gap-1 group active:scale-90 transition-transform">
-                            <span class="bead-3d bead-yellow w-10 h-10 sm:w-12 sm:h-12 block group-hover:scale-105"></span>
-                            <span class="text-[10px] font-extrabold text-stone-600">きいろ</span>
-                        </button>
-                        <button type="button" data-color="green" title="みどり (4)" class="palette-btn flex flex-col items-center gap-1 group active:scale-90 transition-transform">
-                            <span class="bead-3d bead-green w-10 h-10 sm:w-12 sm:h-12 block group-hover:scale-105"></span>
-                            <span class="text-[10px] font-extrabold text-stone-600">みどり</span>
-                        </button>
-                        <button type="button" data-color="purple" title="むらさき (5)" class="palette-btn flex flex-col items-center gap-1 group active:scale-90 transition-transform">
-                            <span class="bead-3d bead-purple w-10 h-10 sm:w-12 sm:h-12 block group-hover:scale-105"></span>
-                            <span class="text-[10px] font-extrabold text-stone-600">むらさき</span>
-                        </button>
-                        <button type="button" data-color="orange" title="オレンジ (6)" class="palette-btn flex flex-col items-center gap-1 group active:scale-90 transition-transform">
-                            <span class="bead-3d bead-orange w-10 h-10 sm:w-12 sm:h-12 block group-hover:scale-105"></span>
-                            <span class="text-[10px] font-extrabold text-stone-600">オレンジ</span>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- アクションボタン行（1つ消す / 全消去 / 決定（判定）） -->
-                <div class="grid grid-cols-12 gap-2">
-                    <button type="button" id="btn-backspace" class="col-span-3 py-3 rounded-2xl bg-rose-100 hover:bg-rose-200 text-rose-700 border-b-4 border-rose-300 active:border-b-0 active:translate-y-1 font-bold text-xs sm:text-sm flex items-center justify-center gap-1 transition-all">
-                        <i class="fa-solid fa-delete-left"></i> 1つ消す
-                    </button>
-                    <button type="button" id="btn-clear" class="col-span-3 py-3 rounded-2xl bg-stone-200 hover:bg-stone-300 text-stone-700 border-b-4 border-stone-400 active:border-b-0 active:translate-y-1 font-bold text-xs sm:text-sm transition-all">
-                        全消去
-                    </button>
-                    <button type="button" id="btn-submit" disabled class="col-span-6 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 disabled:bg-stone-300 disabled:border-stone-400 disabled:cursor-not-allowed text-white border-b-4 border-emerald-700 active:border-b-0 active:translate-y-1 font-extrabold text-sm sm:text-base shadow-sm flex items-center justify-center gap-2 transition-all">
-                        <i class="fa-solid fa-check"></i> 決定（判定）
-                    </button>
-                </div>
-            </div>
-
-            <!-- ゲームクリア時のリプレイエリア（初期は非表示） -->
-            <div id="clear-area" class="hidden flex-col items-center justify-center py-4 px-4 bg-emerald-50 rounded-2xl border-2 border-emerald-300 text-center space-y-3 animate-pop">
-                <div class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-emerald-500 text-white text-xl shadow">
-                    <i class="fa-solid fa-crown"></i>
-                </div>
-                <div>
-                    <h2 class="text-lg sm:text-xl font-extrabold text-emerald-800">大正解！おみごと！</h2>
-                    <p class="text-xs sm:text-sm text-emerald-700 font-bold mt-0.5">
-                        <span id="final-attempts">0</span>ターン目で正解の並びを見つけました！
-                    </p>
-                </div>
-                <!-- 正解のビーズの並び表示 -->
-                <div class="bg-white/90 px-4 py-2.5 rounded-2xl border border-emerald-200 flex flex-col items-center gap-1.5 shadow-inner">
-                    <span class="text-[10px] font-extrabold text-stone-500">正解のビーズ</span>
-                    <div id="reveal-beads" class="flex items-center gap-2.5"></div>
-                </div>
-                <button type="button" id="btn-play-again" class="w-full sm:w-auto px-8 py-3 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white border-b-4 border-amber-700 active:border-b-0 active:translate-y-1 font-extrabold text-sm sm:text-base shadow-md flex items-center justify-center gap-2 transition-all">
-                    <i class="fa-solid fa-rotate-right"></i> もう一度あそぶ
-                </button>
-            </div>
-
-        </section>
-    </main>
-
-    <!-- ルール説明モーダル -->
-    <div id="rules-modal" class="fixed inset-0 bg-stone-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
-        <div class="bg-white rounded-3xl max-w-md w-full p-6 border-4 border-amber-400 shadow-2xl animate-pop">
-            <div class="flex items-center justify-between mb-4">
-                <h3 class="text-lg font-extrabold text-stone-800 flex items-center gap-2">
-                    <span class="w-8 h-8 rounded-xl bg-amber-400 text-stone-900 flex items-center justify-center">
-                        <i class="fa-solid fa-book-open"></i>
-                    </span>
-                    遊び方・ルール
-                </h3>
-                <button id="btn-close-rules" class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-600 flex items-center justify-center">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            </div>
-
-            <div class="space-y-3 text-sm text-stone-600 leading-relaxed">
-                <p>
-                    隠された<strong class="text-stone-800">「6色の中から選ばれた4つのビーズの並び」</strong>を推理して当てるゲームです。
-                </p>
-                <div class="bg-amber-50 p-3 rounded-2xl border border-amber-200 text-xs text-amber-900 font-bold">
-                    <i class="fa-solid fa-star text-amber-500 mr-1"></i>
-                    ポイント：同じ色が2個以上使われることもあります！（例：赤・赤・青・緑）
-                </div>
-                <div class="bg-stone-50 p-3.5 rounded-2xl border border-stone-200 space-y-2">
-                    <div class="flex items-start gap-2.5">
-                        <span class="px-2 py-0.5 rounded-lg bg-emerald-500 text-white font-extrabold text-xs shrink-0 mt-0.5">HIT</span>
-                        <p><strong class="text-stone-800">色</strong>も<strong class="text-stone-800">場所（位置）</strong>もぴったり合っているビーズの数</p>
-                    </div>
-                    <div class="flex items-start gap-2.5">
-                        <span class="px-2 py-0.5 rounded-lg bg-amber-500 text-white font-extrabold text-xs shrink-0 mt-0.5">BLOW</span>
-                        <p><strong class="text-stone-800">色</strong>は合っているけれど、<strong class="text-stone-800">場所（位置）</strong>が違うビーズの数</p>
-                    </div>
-                </div>
-                <p class="text-xs text-stone-400">
-                    ※セットしたスロットをタップするとその場所だけ消せます。キーボードの 1〜6 キー、BackSpace、Enter でも操作できます。
-                </p>
-            </div>
-
-            <button id="btn-confirm-rules" class="mt-5 w-full py-3 rounded-2xl bg-amber-400 hover:bg-amber-500 text-stone-900 font-extrabold text-sm shadow-sm transition">
-                わかった！
-            </button>
+  <div class="app-shell">
+    <!-- TOP COMPACT HEADER -->
+    <header class="top-header">
+      <div class="brand-area">
+        <div class="brand-title">CYBER HIT &amp; BLOW // BEAD PROTOCOL</div>
+        <div class="rule-chips">
+          <span class="chip">4 SLOTS</span>
+          <span class="chip accent">DUPLICATES: ON</span>
+          <span class="chip">6 COLORS</span>
         </div>
+      </div>
+
+      <div class="gauge-area">
+        <span class="gauge-label">REMAINING: <strong id="remainCountText" style="color: var(--neon-green);">10</strong> / 10</span>
+        <div id="turnGauge" class="turn-gauge" title="残りターンゲージ"><span class="gauge-seg remaining"></span><span class="gauge-seg remaining"></span><span class="gauge-seg remaining"></span><span class="gauge-seg remaining"></span><span class="gauge-seg remaining"></span><span class="gauge-seg remaining"></span><span class="gauge-seg remaining"></span><span class="gauge-seg remaining"></span><span class="gauge-seg remaining"></span><span class="gauge-seg remaining"></span></div>
+      </div>
+
+      <div class="header-actions">
+        <button id="soundToggleBtn" class="hud-icon-btn muted" title="サウンド ON/OFF">🔇 SFX: OFF</button>
+        <button id="helpBtn" class="hud-icon-btn" title="ルール・操作説明">? HELP</button>
+        <button id="restartBtn" class="hud-icon-btn" title="新しい暗号でリスタート">↻ RESET</button>
+      </div>
+    </header>
+
+    <!-- MAIN 2-PANE HORIZONTAL WORKSPACE -->
+    <main class="workspace">
+      <!-- LEFT PANE: CONTROL & INPUT CONSOLE -->
+      <section class="left-console" aria-label="操作コンソール">
+        <!-- 1. Target Cipher Display -->
+        <div class="console-block">
+          <div class="block-header">
+            <span>TARGET CIPHER // 正解コード</span>
+            <span id="cipherStatusTag" class="status-tag" style="color: var(--neon-pink);">ENCRYPTED</span>
+          </div>
+          <div id="secretRow" class="secret-row"><div class="secret-socket">?</div><div class="secret-socket">?</div><div class="secret-socket">?</div><div class="secret-socket">?</div></div>
+        </div>
+
+        <!-- 2. Current 4 Input Sockets -->
+        <div class="console-block" style="padding-bottom: 18px;">
+          <div class="block-header">
+            <span>ACTIVE INPUT // 現在の配置</span>
+            <span id="activeSlotLabel" class="status-tag">CURSOR: SLOT 01</span>
+          </div>
+          <div id="inputSocketsRow" class="input-sockets-row"><div class="input-socket selected"><span class="socket-num">01</span></div><div class="input-socket"><span class="socket-num">02</span></div><div class="input-socket"><span class="socket-num">03</span></div><div class="input-socket"><span class="socket-num">04</span></div></div>
+        </div>
+
+        <!-- 3. 6-Color Neon Bead Palette -->
+        <div class="console-block">
+          <div class="block-header">
+            <span>BEAD PALETTE // クリックで配置</span>
+            <span>右上バッジ/右クリック: メモ</span>
+          </div>
+          <div id="paletteGrid" class="palette-grid"><div class="palette-card"><button type="button" class="memo-toggle" title="メモ切替 (除外 × / 確定候補 〇)">・</button><div class="bead md" title="CYAN (CYN)" style="background: radial-gradient(circle at 35% 35%, rgb(204, 253, 255) 0%, rgb(0, 243, 255) 45%, rgb(0, 109, 128) 100%); box-shadow: rgba(0, 243, 255, 0.85) 0px 0px 12px;"><div class="bead-inner"><span class="bead-glyph">◆</span><span class="bead-code">CYN</span></div></div><div class="palette-info"><span class="palette-name">CYN</span><span class="palette-sub">CYAN</span></div></div><div class="palette-card"><button type="button" class="memo-toggle" title="メモ切替 (除外 × / 確定候補 〇)">・</button><div class="bead md" title="MAGENTA (MGT)" style="background: radial-gradient(circle at 35% 35%, rgb(255, 204, 230) 0%, rgb(255, 0, 127) 45%, rgb(128, 0, 64) 100%); box-shadow: rgba(255, 0, 127, 0.85) 0px 0px 12px;"><div class="bead-inner"><span class="bead-glyph">▲</span><span class="bead-code">MGT</span></div></div><div class="palette-info"><span class="palette-name">MGT</span><span class="palette-sub">MAGENTA</span></div></div><div class="palette-card"><button type="button" class="memo-toggle" title="メモ切替 (除外 × / 確定候補 〇)">・</button><div class="bead md" title="YELLOW (YLW)" style="background: radial-gradient(circle at 35% 35%, rgb(255, 251, 204) 0%, rgb(255, 230, 0) 45%, rgb(128, 115, 0) 100%); box-shadow: rgba(255, 230, 0, 0.85) 0px 0px 12px;"><div class="bead-inner"><span class="bead-glyph">★</span><span class="bead-code">YLW</span></div></div><div class="palette-info"><span class="palette-name">YLW</span><span class="palette-sub">YELLOW</span></div></div><div class="palette-card"><button type="button" class="memo-toggle" title="メモ切替 (除外 × / 確定候補 〇)">・</button><div class="bead md" title="GREEN (GRN)" style="background: radial-gradient(circle at 35% 35%, rgb(204, 255, 232) 0%, rgb(0, 255, 136) 45%, rgb(0, 115, 61) 100%); box-shadow: rgba(0, 255, 136, 0.85) 0px 0px 12px;"><div class="bead-inner"><span class="bead-glyph">●</span><span class="bead-code">GRN</span></div></div><div class="palette-info"><span class="palette-name">GRN</span><span class="palette-sub">GREEN</span></div></div><div class="palette-card"><button type="button" class="memo-toggle" title="メモ切替 (除外 × / 確定候補 〇)">・</button><div class="bead md" title="ORANGE (ORG)" style="background: radial-gradient(circle at 35% 35%, rgb(255, 217, 194) 0%, rgb(255, 107, 0) 45%, rgb(128, 54, 0) 100%); box-shadow: rgba(255, 107, 0, 0.85) 0px 0px 12px;"><div class="bead-inner"><span class="bead-glyph">■</span><span class="bead-code">ORG</span></div></div><div class="palette-info"><span class="palette-name">ORG</span><span class="palette-sub">ORANGE</span></div></div><div class="palette-card"><button type="button" class="memo-toggle" title="メモ切替 (除外 × / 確定候補 〇)">・</button><div class="bead md" title="PURPLE (PPL)" style="background: radial-gradient(circle at 35% 35%, rgb(238, 204, 255) 0%, rgb(184, 41, 255) 45%, rgb(82, 0, 128) 100%); box-shadow: rgba(184, 41, 255, 0.85) 0px 0px 12px;"><div class="bead-inner"><span class="bead-glyph">✦</span><span class="bead-code">PPL</span></div></div><div class="palette-info"><span class="palette-name">PPL</span><span class="palette-sub">PURPLE</span></div></div></div>
+        </div>
+
+        <!-- 4. Action Controls -->
+        <div class="action-controls">
+          <div class="sub-actions">
+            <button id="undoBtn" class="cyber-btn btn-undo" disabled="">⌫ UNDO (1つ戻す)</button>
+            <button id="clearBtn" class="cyber-btn btn-clear" disabled="">✕ CLEAR (全消去)</button>
+          </div>
+          <button id="executeBtn" class="cyber-btn btn-execute" disabled="">⚡ EXECUTE / 判定する</button>
+        </div>
+      </section>
+
+      <!-- RIGHT PANE: LEFT-TO-RIGHT 10-TURN TIMELINE BOARD -->
+      <section class="right-board" aria-label="横向き履歴ボード">
+        <div class="board-topbar">
+          <span>TIMELINE LOG // 左から右へ進行 (TURN 01 → TURN 10)</span>
+          <div class="legend-inline">
+            <div class="legend-dot-item">
+              <span class="pin-sample hit"></span>
+              <span><strong>HIT</strong>: 色＆位置一致</span>
+            </div>
+            <div class="legend-dot-item">
+              <span class="pin-sample blow"></span>
+              <span><strong>BLOW</strong>: 色のみ一致</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="columnsGrid" class="columns-grid"><div class="turn-column active"><div class="col-header">
+          <span class="col-turn-label">TURN</span>
+          <span class="col-turn-num">01</span>
+        </div><div class="col-beads-stack"><div class="col-slot"></div><div class="col-slot"></div><div class="col-slot"></div><div class="col-slot"></div></div><div class="col-judgment"><div class="pins-2x2"><span class="judge-pin"></span><span class="judge-pin"></span><span class="judge-pin"></span><span class="judge-pin"></span></div><div class="judge-badge">-- / --</div></div></div><div class="turn-column"><div class="col-header">
+          <span class="col-turn-label">TURN</span>
+          <span class="col-turn-num">02</span>
+        </div><div class="col-beads-stack"><div class="col-slot"></div><div class="col-slot"></div><div class="col-slot"></div><div class="col-slot"></div></div><div class="col-judgment"><div class="pins-2x2"><span class="judge-pin"></span><span class="judge-pin"></span><span class="judge-pin"></span><span class="judge-pin"></span></div><div class="judge-badge">-- / --</div></div></div><div class="turn-column"><div class="col-header">
+          <span class="col-turn-label">TURN</span>
+          <span class="col-turn-num">03</span>
+        </div><div class="col-beads-stack"><div class="col-slot"></div><div class="col-slot"></div><div class="col-slot"></div><div class="col-slot"></div></div><div class="col-judgment"><div class="pins-2x2"><span class="judge-pin"></span><span class="judge-pin"></span><span class="judge-pin"></span><span class="judge-pin"></span></div><div class="judge-badge">-- / --</div></div></div><div class="turn-column"><div class="col-header">
+          <span class="col-turn-label">TURN</span>
+          <span class="col-turn-num">04</span>
+        </div><div class="col-beads-stack"><div class="col-slot"></div><div class="col-slot"></div><div class="col-slot"></div><div class="col-slot"></div></div><div class="col-judgment"><div class="pins-2x2"><span class="judge-pin"></span><span class="judge-pin"></span><span class="judge-pin"></span><span class="judge-pin"></span></div><div class="judge-badge">-- / --</div></div></div><div class="turn-column"><div class="col-header">
+          <span class="col-turn-label">TURN</span>
+          <span class="col-turn-num">05</span>
+        </div><div class="col-beads-stack"><div class="col-slot"></div><div class="col-slot"></div><div class="col-slot"></div><div class="col-slot"></div></div><div class="col-judgment"><div class="pins-2x2"><span class="judge-pin"></span><span class="judge-pin"></span><span class="judge-pin"></span><span class="judge-pin"></span></div><div class="judge-badge">-- / --</div></div></div><div class="turn-column"><div class="col-header">
+          <span class="col-turn-label">TURN</span>
+          <span class="col-turn-num">06</span>
+        </div><div class="col-beads-stack"><div class="col-slot"></div><div class="col-slot"></div><div class="col-slot"></div><div class="col-slot"></div></div><div class="col-judgment"><div class="pins-2x2"><span class="judge-pin"></span><span class="judge-pin"></span><span class="judge-pin"></span><span class="judge-pin"></span></div><div class="judge-badge">-- / --</div></div></div><div class="turn-column"><div class="col-header">
+          <span class="col-turn-label">TURN</span>
+          <span class="col-turn-num">07</span>
+        </div><div class="col-beads-stack"><div class="col-slot"></div><div class="col-slot"></div><div class="col-slot"></div><div class="col-slot"></div></div><div class="col-judgment"><div class="pins-2x2"><span class="judge-pin"></span><span class="judge-pin"></span><span class="judge-pin"></span><span class="judge-pin"></span></div><div class="judge-badge">-- / --</div></div></div><div class="turn-column"><div class="col-header">
+          <span class="col-turn-label">TURN</span>
+          <span class="col-turn-num">08</span>
+        </div><div class="col-beads-stack"><div class="col-slot"></div><div class="col-slot"></div><div class="col-slot"></div><div class="col-slot"></div></div><div class="col-judgment"><div class="pins-2x2"><span class="judge-pin"></span><span class="judge-pin"></span><span class="judge-pin"></span><span class="judge-pin"></span></div><div class="judge-badge">-- / --</div></div></div><div class="turn-column"><div class="col-header">
+          <span class="col-turn-label">TURN</span>
+          <span class="col-turn-num">09</span>
+        </div><div class="col-beads-stack"><div class="col-slot"></div><div class="col-slot"></div><div class="col-slot"></div><div class="col-slot"></div></div><div class="col-judgment"><div class="pins-2x2"><span class="judge-pin"></span><span class="judge-pin"></span><span class="judge-pin"></span><span class="judge-pin"></span></div><div class="judge-badge">-- / --</div></div></div><div class="turn-column"><div class="col-header">
+          <span class="col-turn-label">TURN</span>
+          <span class="col-turn-num">10</span>
+        </div><div class="col-beads-stack"><div class="col-slot"></div><div class="col-slot"></div><div class="col-slot"></div><div class="col-slot"></div></div><div class="col-judgment"><div class="pins-2x2"><span class="judge-pin"></span><span class="judge-pin"></span><span class="judge-pin"></span><span class="judge-pin"></span></div><div class="judge-badge">-- / --</div></div></div></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- RESULT MODAL -->
+  <div id="resultModal" class="modal-overlay">
+    <div id="resultBox" class="modal-box win">
+      <div id="resultTitle" class="modal-title">SYSTEM BREACHED</div>
+      <p id="resultMessage" class="modal-text">ハッキング成功！ TURN 06 でターゲット暗号を完全に解読しました。</p>
+      <div class="modal-secret-panel">
+        <span style="font-size: 0.72rem; color: var(--text-dim); letter-spacing: 0.08em;">DECRYPTED TARGET SEQUENCE</span>
+        <div id="modalSecretBeads" class="modal-secret-beads"><div class="secret-socket revealed"><div class="bead md" title="GREEN (GRN)" style="background: radial-gradient(circle at 35% 35%, rgb(204, 255, 232) 0%, rgb(0, 255, 136) 45%, rgb(0, 115, 61) 100%); box-shadow: rgba(0, 255, 136, 0.85) 0px 0px 12px;"><div class="bead-inner"><span class="bead-glyph">●</span><span class="bead-code">GRN</span></div></div></div><div class="secret-socket revealed"><div class="bead md" title="MAGENTA (MGT)" style="background: radial-gradient(circle at 35% 35%, rgb(255, 204, 230) 0%, rgb(255, 0, 127) 45%, rgb(128, 0, 64) 100%); box-shadow: rgba(255, 0, 127, 0.85) 0px 0px 12px;"><div class="bead-inner"><span class="bead-glyph">▲</span><span class="bead-code">MGT</span></div></div></div><div class="secret-socket revealed"><div class="bead md" title="CYAN (CYN)" style="background: radial-gradient(circle at 35% 35%, rgb(204, 253, 255) 0%, rgb(0, 243, 255) 45%, rgb(0, 109, 128) 100%); box-shadow: rgba(0, 243, 255, 0.85) 0px 0px 12px;"><div class="bead-inner"><span class="bead-glyph">◆</span><span class="bead-code">CYN</span></div></div></div><div class="secret-socket revealed"><div class="bead md" title="MAGENTA (MGT)" style="background: radial-gradient(circle at 35% 35%, rgb(255, 204, 230) 0%, rgb(255, 0, 127) 45%, rgb(128, 0, 64) 100%); box-shadow: rgba(255, 0, 127, 0.85) 0px 0px 12px;"><div class="bead-inner"><span class="bead-glyph">▲</span><span class="bead-code">MGT</span></div></div></div></div>
+      </div>
+      <button id="modalReplayBtn" class="cyber-btn btn-execute" style="width: 100%;">
+        ↻ NEW PROTOCOL / もう一度プレイ
+      </button>
     </div>
+  </div>
 
-    <script>
-        /**
-         * カラフルビーズ・ヒット＆ブロー（重複ありマスターマインド準拠）
-         */
-        document.addEventListener('DOMContentLoaded', () => {
-            // --- ビーズカラー定義（6色） ---
-            const BEAD_COLORS = [
-                { id: 'red',    name: 'あか',     class: 'bead-red',    pitch: 'C5' },
-                { id: 'blue',   name: 'あお',     class: 'bead-blue',   pitch: 'D5' },
-                { id: 'yellow', name: 'きいろ',   class: 'bead-yellow', pitch: 'E5' },
-                { id: 'green',  name: 'みどり',   class: 'bead-green',  pitch: 'G5' },
-                { id: 'purple', name: 'むらさき', class: 'bead-purple', pitch: 'A5' },
-                { id: 'orange', name: 'オレンジ', class: 'bead-orange', pitch: 'C6' }
-            ];
-            const COLOR_MAP = Object.fromEntries(BEAD_COLORS.map(c => [c.id, c]));
-            const SLOTS_COUNT = 4;
+  <!-- HELP MODAL -->
+  <div id="helpModal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-title" style="color: var(--neon-cyan);">PROTOCOL MANUAL</div>
+      <div class="help-grid">
+        <div><strong>1. ゲーム目標:</strong> 暗号化された<strong>4つのカラービーズの並び</strong>を、<strong>10ターン以内</strong>に推理して当ててください。</div>
+        <div><strong>2. 重複ありルール:</strong> 同じ色が2個〜4個含まれる場合があります（例: シアン・シアン・マゼンタ・イエロー）。</div>
+        <div><strong>3. 判定インジケーター（各列の下部）:</strong><br>
+          ・<span style="color: var(--neon-green); font-weight: bold;">緑の点灯 (HIT)</span>: 色も位置も完全一致した個数<br>
+          ・<span style="color: var(--neon-yellow); font-weight: bold;">黄の点灯 (BLOW)</span>: 色は合っているが位置が違う個数
+        </div>
+        <div><strong>4. マウス操作＆推理メモ:</strong><br>
+          ・左パネルのパレットをクリックすると選択中スロットにビーズが入り、自動で次の空きスロットへ移動します。<br>
+          ・配置済みスロットをクリックするとその位置を解除して再選択できます。<br>
+          ・パレット右上の四角（または右クリック）で<strong>「×(除外) / 〇(確定候補)」</strong>のメモを切り替えられます。
+        </div>
+      </div>
+      <button id="closeHelpBtn" class="cyber-btn btn-execute" style="width: 100%; padding: 10px;">
+        CLOSE // 閉じる
+      </button>
+    </div>
+  </div>
 
-            // --- ゲーム状態管理 ---
-            let secretBeads = [];                // CPUが作成した正解の4色配列
-            let currentSlots = [null, null, null, null]; // プレイヤーの4スロット状態
-            let historyList = [];                // 判定履歴配列
-            let isGameOver = false;
-            let soundEnabled = true;
-            let speechTimeout = null;
+  <script>
+    /**
+     * CYBER HIT & BLOW // BEAD PROTOCOL
+     * Horizontal 2-Pane Dashboard Edition
+     */
+    const BEAD_TYPES = [
+      {
+        id: 'cyan',
+        code: 'CYN',
+        name: 'CYAN',
+        glyph: '◆',
+        gradient: 'radial-gradient(circle at 35% 35%, #ccfdff 0%, #00f3ff 45%, #006d80 100%)',
+        glow: '0 0 12px rgba(0, 243, 255, 0.85)'
+      },
+      {
+        id: 'magenta',
+        code: 'MGT',
+        name: 'MAGENTA',
+        glyph: '▲',
+        gradient: 'radial-gradient(circle at 35% 35%, #ffcce6 0%, #ff007f 45%, #800040 100%)',
+        glow: '0 0 12px rgba(255, 0, 127, 0.85)'
+      },
+      {
+        id: 'yellow',
+        code: 'YLW',
+        name: 'YELLOW',
+        glyph: '★',
+        gradient: 'radial-gradient(circle at 35% 35%, #fffbcc 0%, #ffe600 45%, #807300 100%)',
+        glow: '0 0 12px rgba(255, 230, 0, 0.85)'
+      },
+      {
+        id: 'green',
+        code: 'GRN',
+        name: 'GREEN',
+        glyph: '●',
+        gradient: 'radial-gradient(circle at 35% 35%, #ccffe8 0%, #00ff88 45%, #00733d 100%)',
+        glow: '0 0 12px rgba(0, 255, 136, 0.85)'
+      },
+      {
+        id: 'orange',
+        code: 'ORG',
+        name: 'ORANGE',
+        glyph: '■',
+        gradient: 'radial-gradient(circle at 35% 35%, #ffd9c2 0%, #ff6b00 45%, #803600 100%)',
+        glow: '0 0 12px rgba(255, 107, 0, 0.85)'
+      },
+      {
+        id: 'purple',
+        code: 'PPL',
+        name: 'PURPLE',
+        glyph: '✦',
+        gradient: 'radial-gradient(circle at 35% 35%, #eeccff 0%, #b829ff 45%, #520080 100%)',
+        glow: '0 0 12px rgba(184, 41, 255, 0.85)'
+      }
+    ];
 
-            // --- DOM要素 ---
-            const speechText = document.getElementById('speech-text');
-            const speechBubble = document.getElementById('speech-bubble');
-            const hintListContainer = document.getElementById('hint-list-container');
-            const attemptCountEl = document.getElementById('attempt-count');
-            const slotButtons = document.querySelectorAll('.bead-slot');
-            const paletteButtons = document.querySelectorAll('.palette-btn');
-            const btnBackspace = document.getElementById('btn-backspace');
-            const btnClear = document.getElementById('btn-clear');
-            const btnSubmit = document.getElementById('btn-submit');
-            const paletteArea = document.getElementById('palette-area');
-            const clearArea = document.getElementById('clear-area');
-            const revealBeadsEl = document.getElementById('reveal-beads');
-            const finalAttemptsEl = document.getElementById('final-attempts');
-            const btnResetTop = document.getElementById('btn-reset-top');
-            const btnPlayAgain = document.getElementById('btn-play-again');
-            const btnSound = document.getElementById('btn-sound');
-            const iconSound = document.getElementById('icon-sound');
-            const btnRules = document.getElementById('btn-rules');
-            const rulesModal = document.getElementById('rules-modal');
-            const btnCloseRules = document.getElementById('btn-close-rules');
-            const btnConfirmRules = document.getElementById('btn-confirm-rules');
+    const CODE_LENGTH = 4;
+    const MAX_TURNS = 10;
 
-            // --- Tone.js 効果音 ---
-            let synth = null;
-            function playTone(type, customPitch = null) {
-                if (!soundEnabled) return;
-                try {
-                    if (!synth) {
-                        synth = new Tone.PolySynth(Tone.Synth).toDestination();
-                        synth.volume.value = -8;
-                    }
-                    if (Tone.context.state !== 'running') {
-                        Tone.start();
-                    }
-                    const now = Tone.now();
-                    if (type === 'bead') {
-                        synth.triggerAttackRelease(customPitch || "C5", "32n", now);
-                    } else if (type === 'delete') {
-                        synth.triggerAttackRelease("G4", "32n", now);
-                    } else if (type === 'judge') {
-                        synth.triggerAttackRelease("E5", "16n", now);
-                        synth.triggerAttackRelease("G5", "16n", now + 0.08);
-                    } else if (type === 'win') {
-                        synth.triggerAttackRelease(["C5", "E5", "G5"], "8n", now);
-                        synth.triggerAttackRelease(["C6", "E6"], "4n", now + 0.18);
-                    } else if (type === 'start') {
-                        synth.triggerAttackRelease("G4", "16n", now);
-                        synth.triggerAttackRelease("C5", "16n", now + 0.08);
-                    }
-                } catch (e) {
-                    // オーディオ初期化前のエラーは無視
-                }
-            }
+    // Web Audio API Cyber Synth
+    class CyberSynth {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+      }
 
-            // --- 問題作成（重複ありの4色ランダム生成） ---
-            function createSecretBeads() {
-                secretBeads = [];
-                for (let i = 0; i < SLOTS_COUNT; i++) {
-                    const randIndex = Math.floor(Math.random() * BEAD_COLORS.length);
-                    secretBeads.push(BEAD_COLORS[randIndex].id);
-                }
-            }
+      ensureContext() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
 
-            /**
-             * 重複あり対応の正確な Hit & Blow 判定ロジック（マスターマインド標準アルゴリズム）
-             * 1. 色も位置も一致するものを Hit としてマーク
-             * 2. 未マークのプレイヤービーズに対し、未マークのCPUビーズに同色があれば Blow としてマーク
-             */
-            function evaluateBeads(guessBeads, targetBeads) {
-                let hit = 0;
-                let blow = 0;
-                const targetUsed = new Array(SLOTS_COUNT).fill(false);
-                const guessUsed = new Array(SLOTS_COUNT).fill(false);
+      playTone(freq, type = 'sine', duration = 0.08, gainVal = 0.08, delay = 0) {
+        if (!this.enabled) return;
+        this.ensureContext();
+        if (!this.ctx) return;
 
-                // ステップ1: Hit（色も位置も一致）を優先してカウント＆使用済みマーク
-                for (let i = 0; i < SLOTS_COUNT; i++) {
-                    if (guessBeads[i] === targetBeads[i]) {
-                        hit++;
-                        targetUsed[i] = true;
-                        guessUsed[i] = true;
-                    }
-                }
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
 
-                // ステップ2: 残りのビーズから Blow（色のみ一致）をカウント
-                for (let i = 0; i < SLOTS_COUNT; i++) {
-                    if (guessUsed[i]) continue;
-                    for (let j = 0; j < SLOTS_COUNT; j++) {
-                        if (!targetUsed[j] && guessBeads[i] === targetBeads[j]) {
-                            blow++;
-                            targetUsed[j] = true;
-                            guessUsed[i] = true;
-                            break;
-                        }
-                    }
-                }
+        gain.gain.setValueAtTime(gainVal, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
 
-                return { hit, blow };
-            }
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      }
 
-            // --- 吹き出しメッセージ更新 ---
-            function sayMessage(text, durationMs = 0, nextPrompt = "") {
-                if (speechTimeout) {
-                    clearTimeout(speechTimeout);
-                    speechTimeout = null;
-                }
-                speechText.textContent = text;
-                speechBubble.classList.remove('scale-105');
-                void speechBubble.offsetWidth;
-                speechBubble.classList.add('scale-105');
-                setTimeout(() => speechBubble.classList.remove('scale-105'), 200);
+      place(slotIdx) {
+        const baseFreq = 440 + slotIdx * 90;
+        this.playTone(baseFreq, 'triangle', 0.07, 0.09);
+      }
 
-                if (durationMs > 0 && nextPrompt) {
-                    speechTimeout = setTimeout(() => {
-                        if (!isGameOver) {
-                            speechText.textContent = nextPrompt;
-                        }
-                    }, durationMs);
-                }
-            }
+      remove() {
+        this.playTone(280, 'sine', 0.07, 0.07);
+      }
 
-            // --- スロットUIの更新 ---
-            function renderSlots() {
-                const nextEmptyIndex = currentSlots.indexOf(null);
+      scan(hits) {
+        this.playTone(520, 'sawtooth', 0.06, 0.06, 0);
+        this.playTone(680, 'sawtooth', 0.06, 0.06, 0.06);
+        if (hits > 0) {
+          this.playTone(880 + hits * 110, 'sine', 0.14, 0.09, 0.12);
+        }
+      }
 
-                slotButtons.forEach((btn, idx) => {
-                    const colorId = currentSlots[idx];
-                    btn.innerHTML = '';
-
-                    if (colorId) {
-                        const colorObj = COLOR_MAP[colorId];
-                        const beadEl = document.createElement('span');
-                        beadEl.className = `bead-3d ${colorObj.class} w-11 h-11 sm:w-13 sm:h-13 block animate-pop`;
-                        btn.appendChild(beadEl);
-                        btn.classList.remove('ring-4', 'ring-amber-400/70');
-                    } else {
-                        // 次に入る空きスロットをハイライト
-                        if (idx === nextEmptyIndex && !isGameOver) {
-                            btn.classList.add('ring-4', 'ring-amber-400/70');
-                        } else {
-                            btn.classList.remove('ring-4', 'ring-amber-400/70');
-                        }
-                    }
-                });
-
-                // 4つすべて埋まっているか判定
-                const isFull = currentSlots.every(slot => slot !== null);
-                btnSubmit.disabled = (!isFull || isGameOver);
-
-                // パレットボタンの無効化制御（満杯または終了時）
-                paletteButtons.forEach(btn => {
-                    if (isFull || isGameOver) {
-                        btn.disabled = true;
-                        btn.classList.add('opacity-50', 'cursor-not-allowed');
-                    } else {
-                        btn.disabled = false;
-                        btn.classList.remove('opacity-50', 'cursor-not-allowed');
-                    }
-                });
-            }
-
-            // --- 履歴リスト（hint）の描画 ---
-            function renderHistory() {
-                attemptCountEl.textContent = historyList.length;
-
-                if (historyList.length === 0) {
-                    hintListContainer.innerHTML = `
-                        <div id="hint-empty-msg" class="h-full flex items-center justify-center text-stone-400 text-xs">
-                            まだ履歴がありません
-                        </div>
-                    `;
-                    return;
-                }
-
-                hintListContainer.innerHTML = '';
-                historyList.forEach((entry, index) => {
-                    const isWin = entry.hit === SLOTS_COUNT;
-                    const row = document.createElement('div');
-                    row.className = `flex items-center justify-between px-2.5 py-1.5 rounded-xl border shadow-sm animate-pop ${
-                        isWin
-                            ? 'bg-emerald-100/90 border-emerald-400'
-                            : 'bg-white/95 border-[#dcc6aa]'
-                    }`;
-
-                    // ミニビーズ4つのHTML生成
-                    const beadsHtml = entry.beads.map(cId => {
-                        const cObj = COLOR_MAP[cId];
-                        return `<span class="bead-mini ${cObj.class} w-5 h-5 sm:w-6 sm:h-6 inline-block shrink-0" title="${cObj.name}"></span>`;
-                    }).join('');
-
-                    // 判定ピン（2x2グリッド）と数値バッジのHTML生成
-                    let pinsHtml = '';
-                    for (let p = 0; p < SLOTS_COUNT; p++) {
-                        if (p < entry.hit) {
-                            pinsHtml += `<span class="w-2 h-2 rounded-full bg-emerald-500 ring-1 ring-emerald-700/30"></span>`;
-                        } else if (p < entry.hit + entry.blow) {
-                            pinsHtml += `<span class="w-2 h-2 rounded-full bg-amber-400 ring-1 ring-amber-600/30"></span>`;
-                        } else {
-                            pinsHtml += `<span class="w-2 h-2 rounded-full bg-stone-200"></span>`;
-                        }
-                    }
-
-                    row.innerHTML = `
-                        <div class="flex items-center gap-2">
-                            <span class="text-[11px] font-extrabold text-stone-400 w-4 text-right">${index + 1}</span>
-                            <div class="flex items-center gap-1.5 bg-[#efe4d4] px-2 py-1 rounded-full border border-[#d9c4a9]">
-                                ${beadsHtml}
-                            </div>
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <div class="grid grid-cols-2 gap-0.5 p-1 bg-stone-100 rounded-md border border-stone-200" title="ピン表示">
-                                ${pinsHtml}
-                            </div>
-                            <div class="flex items-center gap-1 text-[11px] font-extrabold">
-                                <span class="px-1.5 py-0.5 rounded bg-emerald-500 text-white">H:${entry.hit}</span>
-                                <span class="px-1.5 py-0.5 rounded bg-amber-500 text-white">B:${entry.blow}</span>
-                            </div>
-                        </div>
-                    `;
-                    hintListContainer.appendChild(row);
-                });
-
-                // 最新行へスクロール
-                hintListContainer.scrollTop = hintListContainer.scrollHeight;
-            }
-
-            // --- ビーズを空きスロットに追加 ---
-            function placeBead(colorId) {
-                if (isGameOver) return;
-                const emptyIdx = currentSlots.indexOf(null);
-                if (emptyIdx === -1) return;
-
-                currentSlots[emptyIdx] = colorId;
-                const colorObj = COLOR_MAP[colorId];
-                playTone('bead', colorObj.pitch);
-                renderSlots();
-            }
-
-            // --- 指定スロットのビーズを取り消す ---
-            function removeSlotAt(index) {
-                if (isGameOver) return;
-                if (currentSlots[index] !== null) {
-                    currentSlots[index] = null;
-                    playTone('delete');
-                    renderSlots();
-                }
-            }
-
-            // --- 右端（最後に入れた）ビーズを1つ消す ---
-            function removeLastBead() {
-                if (isGameOver) return;
-                for (let i = SLOTS_COUNT - 1; i >= 0; i--) {
-                    if (currentSlots[i] !== null) {
-                        currentSlots[i] = null;
-                        playTone('delete');
-                        renderSlots();
-                        return;
-                    }
-                }
-            }
-
-            // --- 全スロット消去 ---
-            function clearAllSlots() {
-                if (isGameOver) return;
-                if (currentSlots.some(s => s !== null)) {
-                    currentSlots = [null, null, null, null];
-                    playTone('delete');
-                    renderSlots();
-                }
-            }
-
-            // --- 判定実行 ---
-            function submitGuess() {
-                if (isGameOver) return;
-                if (currentSlots.includes(null)) return;
-
-                const guess = [...currentSlots];
-                const { hit, blow } = evaluateBeads(guess, secretBeads);
-
-                // 履歴に追加
-                historyList.push({
-                    beads: guess,
-                    hit,
-                    blow
-                });
-                renderHistory();
-
-                if (hit === SLOTS_COUNT) {
-                    // クリア処理
-                    playTone('win');
-                    isGameOver = true;
-                    sayMessage("大正解！すべてのビーズが一致したよ！");
-
-                    // 正解のビーズ並びを描画
-                    revealBeadsEl.innerHTML = secretBeads.map(cId => {
-                        const cObj = COLOR_MAP[cId];
-                        return `<div class="flex flex-col items-center gap-0.5">
-                            <span class="bead-3d ${cObj.class} w-9 h-9 block"></span>
-                            <span class="text-[9px] font-bold text-stone-600">${cObj.name}</span>
-                        </div>`;
-                    }).join('');
-
-                    finalAttemptsEl.textContent = historyList.length;
-                    paletteArea.classList.add('hidden');
-                    clearArea.classList.remove('hidden');
-                    clearArea.classList.add('flex');
-                    renderSlots();
-                } else {
-                    // 不正解時：結果メッセージ表示＆次の入力へ
-                    playTone('judge');
-                    sayMessage(
-                        `結果は ${hit} HIT・${blow} BLOW だよ！`,
-                        2200,
-                        "次の4つのビーズを並べてね！"
-                    );
-                    currentSlots = [null, null, null, null];
-                    renderSlots();
-                }
-            }
-
-            // --- ゲーム開始・初期化 ---
-            function startGame() {
-                createSecretBeads();
-                currentSlots = [null, null, null, null];
-                historyList = [];
-                isGameOver = false;
-
-                renderHistory();
-                renderSlots();
-
-                paletteArea.classList.remove('hidden');
-                clearArea.classList.add('hidden');
-                clearArea.classList.remove('flex');
-
-                sayMessage("ビーズを4つ選んで並べてね！");
-            }
-
-            // --- イベントリスナー ---
-            paletteButtons.forEach(btn => {
-                btn.addEventListener('click', () => {
-                    placeBead(btn.getAttribute('data-color'));
-                });
-            });
-
-            slotButtons.forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const idx = parseInt(btn.getAttribute('data-slot'), 10);
-                    removeSlotAt(idx);
-                });
-            });
-
-            btnBackspace.addEventListener('click', removeLastBead);
-            btnClear.addEventListener('click', clearAllSlots);
-            btnSubmit.addEventListener('click', submitGuess);
-
-            btnResetTop.addEventListener('click', () => {
-                playTone('start');
-                startGame();
-            });
-
-            btnPlayAgain.addEventListener('click', () => {
-                playTone('start');
-                startGame();
-            });
-
-            // キーボード操作対応（1〜6で色選択、BackSpace、Enter）
-            document.addEventListener('keydown', (e) => {
-                if (!rulesModal.classList.contains('hidden')) {
-                    if (e.key === 'Escape') {
-                        rulesModal.classList.add('hidden');
-                        rulesModal.classList.remove('flex');
-                    }
-                    return;
-                }
-
-                if (e.key >= '1' && e.key <= '6') {
-                    const colorIndex = parseInt(e.key, 10) - 1;
-                    placeBead(BEAD_COLORS[colorIndex].id);
-                } else if (e.key === 'Backspace' || e.key === 'Delete') {
-                    removeLastBead();
-                } else if (e.key === 'Escape') {
-                    clearAllSlots();
-                } else if (e.key === 'Enter') {
-                    if (isGameOver) {
-                        playTone('start');
-                        startGame();
-                    } else if (!currentSlots.includes(null)) {
-                        submitGuess();
-                    }
-                }
-            });
-
-            // 効果音切り替え
-            btnSound.addEventListener('click', () => {
-                soundEnabled = !soundEnabled;
-                if (soundEnabled) {
-                    iconSound.className = 'fa-solid fa-volume-high';
-                    playTone('bead', 'C5');
-                } else {
-                    iconSound.className = 'fa-solid fa-volume-xmark text-amber-300';
-                }
-            });
-
-            // ルールモーダル開閉
-            btnRules.addEventListener('click', () => {
-                rulesModal.classList.remove('hidden');
-                rulesModal.classList.add('flex');
-            });
-            const closeRules = () => {
-                rulesModal.classList.add('hidden');
-                rulesModal.classList.remove('flex');
-            };
-            btnCloseRules.addEventListener('click', closeRules);
-            btnConfirmRules.addEventListener('click', closeRules);
-            rulesModal.addEventListener('click', (e) => {
-                if (e.target === rulesModal) closeRules();
-            });
-
-            // 初回スタート
-            startGame();
+      win() {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((n, idx) => {
+          this.playTone(n, 'triangle', 0.18, 0.1, idx * 0.09);
         });
-    </script>
-</body>
-</html>
+      }
+
+      lose() {
+        this.playTone(220, 'sawtooth', 0.22, 0.09, 0);
+        this.playTone(165, 'sawtooth', 0.32, 0.09, 0.18);
+      }
+    }
+
+    const sfx = new CyberSynth();
+
+    // Game State
+    let secretCode = [];
+    let currentTurn = 0; // 0..9
+    let currentGuess = [null, null, null, null];
+    let selectedSlot = 0;
+    let history = []; // [{ guess: [...], hits: number, blows: number }]
+    let memoMap = {}; // { colorId: 'none' | 'eliminated' | 'confirmed' }
+    let isGameOver = false;
+    let isVictory = false;
+
+    // DOM Elements
+    const turnGaugeEl = document.getElementById('turnGauge');
+    const remainCountTextEl = document.getElementById('remainCountText');
+    const secretRowEl = document.getElementById('secretRow');
+    const cipherStatusTagEl = document.getElementById('cipherStatusTag');
+    const inputSocketsRowEl = document.getElementById('inputSocketsRow');
+    const activeSlotLabelEl = document.getElementById('activeSlotLabel');
+    const paletteGridEl = document.getElementById('paletteGrid');
+    const columnsGridEl = document.getElementById('columnsGrid');
+    const undoBtn = document.getElementById('undoBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const executeBtn = document.getElementById('executeBtn');
+    const soundToggleBtn = document.getElementById('soundToggleBtn');
+    const helpBtn = document.getElementById('helpBtn');
+    const restartBtn = document.getElementById('restartBtn');
+    const resultModal = document.getElementById('resultModal');
+    const resultBox = document.getElementById('resultBox');
+    const resultTitle = document.getElementById('resultTitle');
+    const resultMessage = document.getElementById('resultMessage');
+    const modalSecretBeads = document.getElementById('modalSecretBeads');
+    const modalReplayBtn = document.getElementById('modalReplayBtn');
+    const helpModal = document.getElementById('helpModal');
+    const closeHelpBtn = document.getElementById('closeHelpBtn');
+    const toastBanner = document.getElementById('toastBanner');
+
+    let toastTimer = null;
+    function showToast(text) {
+      toastBanner.textContent = text;
+      toastBanner.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastBanner.classList.remove('show'), 1800);
+    }
+
+    /**
+     * Generate 4-slot secret code allowing duplicate colors
+     */
+    function generateSecretCode() {
+      const result = [];
+      for (let i = 0; i < CODE_LENGTH; i++) {
+        const idx = Math.floor(Math.random() * BEAD_TYPES.length);
+        result.push(BEAD_TYPES[idx].id);
+      }
+      return result;
+    }
+
+    /**
+     * Exact Hit & Blow Evaluation with Duplicate Support
+     * Step 1: Match exact index & color -> HIT (mark both consumed)
+     * Step 2: Match remaining guess colors with unconsumed secret colors -> BLOW (mark secret consumed)
+     */
+    function evaluateHitAndBlow(guess, secret) {
+      let hits = 0;
+      let blows = 0;
+      const secretConsumed = [false, false, false, false];
+      const guessConsumed = [false, false, false, false];
+
+      // Step 1: HIT check
+      for (let i = 0; i < CODE_LENGTH; i++) {
+        if (guess[i] === secret[i]) {
+          hits++;
+          secretConsumed[i] = true;
+          guessConsumed[i] = true;
+        }
+      }
+
+      // Step 2: BLOW check
+      for (let i = 0; i < CODE_LENGTH; i++) {
+        if (guessConsumed[i]) continue;
+        for (let j = 0; j < CODE_LENGTH; j++) {
+          if (!secretConsumed[j] && guess[i] === secret[j]) {
+            blows++;
+            secretConsumed[j] = true;
+            break;
+          }
+        }
+      }
+
+      return { hits, blows };
+    }
+
+    function createBeadNode(colorId, sizeClass = 'md') {
+      const info = BEAD_TYPES.find(b => b.id === colorId);
+      if (!info) return null;
+
+      const el = document.createElement('div');
+      el.className = `bead ${sizeClass}`;
+      el.style.background = info.gradient;
+      el.style.boxShadow = info.glow;
+      el.title = `${info.name} (${info.code})`;
+
+      const inner = document.createElement('div');
+      inner.className = 'bead-inner';
+
+      const glyph = document.createElement('span');
+      glyph.className = 'bead-glyph';
+      glyph.textContent = info.glyph;
+
+      const code = document.createElement('span');
+      code.className = 'bead-code';
+      code.textContent = info.code;
+
+      inner.appendChild(glyph);
+      inner.appendChild(code);
+      el.appendChild(inner);
+      return el;
+    }
+
+    function initGame() {
+      secretCode = generateSecretCode();
+      currentTurn = 0;
+      currentGuess = [null, null, null, null];
+      selectedSlot = 0;
+      history = [];
+      isGameOver = false;
+      isVictory = false;
+      BEAD_TYPES.forEach(b => { memoMap[b.id] = 'none'; });
+
+      resultModal.classList.remove('show');
+      renderAll();
+    }
+
+    function renderAll() {
+      renderHeaderGauge();
+      renderSecretDisplay();
+      renderInputSockets();
+      renderPalette();
+      renderColumnsBoard();
+      updateActionButtons();
+    }
+
+    function renderHeaderGauge() {
+      const remaining = Math.max(0, MAX_TURNS - history.length);
+      remainCountTextEl.textContent = String(remaining).padStart(2, '0');
+      remainCountTextEl.style.color = remaining <= 3 ? 'var(--neon-pink)' : 'var(--neon-green)';
+
+      turnGaugeEl.innerHTML = '';
+      for (let i = 0; i < MAX_TURNS; i++) {
+        const seg = document.createElement('span');
+        seg.className = 'gauge-seg';
+        if (i < remaining) {
+          seg.classList.add(remaining <= 3 ? 'danger' : 'remaining');
+        }
+        turnGaugeEl.appendChild(seg);
+      }
+    }
+
+    function renderSecretDisplay() {
+      secretRowEl.innerHTML = '';
+      if (isGameOver) {
+        cipherStatusTagEl.textContent = isVictory ? 'DECRYPTED' : 'LOCKED OUT';
+        cipherStatusTagEl.style.color = isVictory ? 'var(--neon-green)' : 'var(--neon-pink)';
+      } else {
+        cipherStatusTagEl.textContent = 'ENCRYPTED';
+        cipherStatusTagEl.style.color = 'var(--neon-pink)';
+      }
+
+      for (let i = 0; i < CODE_LENGTH; i++) {
+        const box = document.createElement('div');
+        box.className = 'secret-socket';
+        if (isGameOver) {
+          box.classList.add('revealed');
+          box.appendChild(createBeadNode(secretCode[i], 'md'));
+        } else {
+          box.textContent = '?';
+        }
+        secretRowEl.appendChild(box);
+      }
+    }
+
+    function renderInputSockets() {
+      inputSocketsRowEl.innerHTML = '';
+      activeSlotLabelEl.textContent = isGameOver
+        ? 'SYSTEM HALTED'
+        : `CURSOR: SLOT 0${selectedSlot + 1}`;
+
+      for (let i = 0; i < CODE_LENGTH; i++) {
+        const socket = document.createElement('div');
+        socket.className = 'input-socket';
+        if (!isGameOver && i === selectedSlot) {
+          socket.classList.add('selected');
+        }
+
+        const colorId = currentGuess[i];
+        if (colorId) {
+          socket.appendChild(createBeadNode(colorId, 'lg'));
+        }
+
+        const numTag = document.createElement('span');
+        numTag.className = 'socket-num';
+        numTag.textContent = `0${i + 1}`;
+        socket.appendChild(numTag);
+
+        socket.addEventListener('click', () => {
+          if (isGameOver) return;
+          if (currentGuess[i] !== null) {
+            currentGuess[i] = null;
+            selectedSlot = i;
+            sfx.remove();
+          } else {
+            selectedSlot = i;
+          }
+          renderInputSockets();
+          renderColumnsBoard();
+          updateActionButtons();
+        });
+
+        inputSocketsRowEl.appendChild(socket);
+      }
+    }
+
+    function renderPalette() {
+      paletteGridEl.innerHTML = '';
+      BEAD_TYPES.forEach(bead => {
+        const card = document.createElement('div');
+        card.className = 'palette-card';
+        const state = memoMap[bead.id];
+        if (state === 'eliminated') card.classList.add('memo-eliminated');
+        if (state === 'confirmed') card.classList.add('memo-confirmed');
+
+        const memoBtn = document.createElement('button');
+        memoBtn.type = 'button';
+        memoBtn.className = 'memo-toggle';
+        memoBtn.title = 'メモ切替 (除外 × / 確定候補 〇)';
+        memoBtn.textContent = state === 'eliminated' ? '×' : state === 'confirmed' ? '〇' : '・';
+        memoBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          cycleMemo(bead.id);
+        });
+
+        card.addEventListener('contextmenu', (e) => {
+          e.preventDefault();
+          cycleMemo(bead.id);
+        });
+
+        card.addEventListener('click', () => {
+          if (isGameOver) return;
+          placeBead(bead.id);
+        });
+
+        const beadIcon = createBeadNode(bead.id, 'md');
+        const infoBox = document.createElement('div');
+        infoBox.className = 'palette-info';
+
+        const nameEl = document.createElement('span');
+        nameEl.className = 'palette-name';
+        nameEl.textContent = bead.code;
+
+        const subEl = document.createElement('span');
+        subEl.className = 'palette-sub';
+        subEl.textContent = bead.name;
+
+        infoBox.appendChild(nameEl);
+        infoBox.appendChild(subEl);
+
+        card.appendChild(memoBtn);
+        card.appendChild(beadIcon);
+        card.appendChild(infoBox);
+        paletteGridEl.appendChild(card);
+      });
+    }
+
+    function cycleMemo(colorId) {
+      const states = ['none', 'eliminated', 'confirmed'];
+      const next = states[(states.indexOf(memoMap[colorId]) + 1) % states.length];
+      memoMap[colorId] = next;
+      renderPalette();
+    }
+
+    function placeBead(colorId) {
+      const placedIdx = selectedSlot;
+      currentGuess[placedIdx] = colorId;
+      sfx.place(placedIdx);
+
+      // Auto-advance cursor to next empty slot
+      const nextRightEmpty = currentGuess.findIndex((val, idx) => idx > placedIdx && val === null);
+      if (nextRightEmpty !== -1) {
+        selectedSlot = nextRightEmpty;
+      } else {
+        const firstEmpty = currentGuess.findIndex(val => val === null);
+        if (firstEmpty !== -1) {
+          selectedSlot = firstEmpty;
+        } else if (selectedSlot < CODE_LENGTH - 1) {
+          selectedSlot++;
+        }
+      }
+
+      renderInputSockets();
+      renderColumnsBoard();
+      updateActionButtons();
+    }
+
+    function undoLastBead() {
+      if (isGameOver) return;
+      for (let i = CODE_LENGTH - 1; i >= 0; i--) {
+        if (currentGuess[i] !== null) {
+          currentGuess[i] = null;
+          selectedSlot = i;
+          sfx.remove();
+          break;
+        }
+      }
+      renderInputSockets();
+      renderColumnsBoard();
+      updateActionButtons();
+    }
+
+    function clearCurrentGuess() {
+      if (isGameOver) return;
+      currentGuess = [null, null, null, null];
+      selectedSlot = 0;
+      sfx.remove();
+      renderInputSockets();
+      renderColumnsBoard();
+      updateActionButtons();
+    }
+
+    function executeJudgment() {
+      if (isGameOver) return;
+      if (currentGuess.some(c => c === null)) {
+        showToast('4つのスロットすべてにビーズを配置してください');
+        return;
+      }
+
+      const { hits, blows } = evaluateHitAndBlow(currentGuess, secretCode);
+      history.push({
+        guess: [...currentGuess],
+        hits,
+        blows
+      });
+
+      sfx.scan(hits);
+
+      if (hits === CODE_LENGTH) {
+        isGameOver = true;
+        isVictory = true;
+        renderAll();
+        sfx.win();
+        openResultModal(true);
+        return;
+      }
+
+      currentTurn++;
+      if (currentTurn >= MAX_TURNS) {
+        isGameOver = true;
+        isVictory = false;
+        renderAll();
+        sfx.lose();
+        openResultModal(false);
+        return;
+      }
+
+      currentGuess = [null, null, null, null];
+      selectedSlot = 0;
+      renderAll();
+    }
+
+    /**
+     * Render 10 Vertical Columns arranged Left -> Right
+     */
+    function renderColumnsBoard() {
+      columnsGridEl.innerHTML = '';
+
+      for (let colIdx = 0; colIdx < MAX_TURNS; colIdx++) {
+        const col = document.createElement('div');
+        col.className = 'turn-column';
+
+        const isCompleted = colIdx < history.length;
+        const isActive = !isGameOver && colIdx === currentTurn;
+
+        if (isCompleted) col.classList.add('completed');
+        if (isActive) col.classList.add('active');
+
+        // Column Header (TURN 01..10)
+        const header = document.createElement('div');
+        header.className = 'col-header';
+        header.innerHTML = `
+          <span class="col-turn-label">TURN</span>
+          <span class="col-turn-num">${String(colIdx + 1).padStart(2, '0')}</span>
+        `;
+        col.appendChild(header);
+
+        // 4 Stacked Bead Slots
+        const stack = document.createElement('div');
+        stack.className = 'col-beads-stack';
+
+        for (let s = 0; s < CODE_LENGTH; s++) {
+          const slotEl = document.createElement('div');
+          slotEl.className = 'col-slot';
+
+          let beadColor = null;
+          if (isCompleted) {
+            beadColor = history[colIdx].guess[s];
+          } else if (isActive) {
+            beadColor = currentGuess[s];
+          }
+
+          if (beadColor) {
+            slotEl.appendChild(createBeadNode(beadColor, 'sm'));
+          }
+          stack.appendChild(slotEl);
+        }
+        col.appendChild(stack);
+
+        // Judgment Indicator (2x2 LED Pins + H:X B:Y Badge)
+        const judgeBox = document.createElement('div');
+        judgeBox.className = 'col-judgment';
+
+        const pinsGrid = document.createElement('div');
+        pinsGrid.className = 'pins-2x2';
+
+        const hitsCount = isCompleted ? history[colIdx].hits : 0;
+        const blowsCount = isCompleted ? history[colIdx].blows : 0;
+
+        for (let p = 0; p < CODE_LENGTH; p++) {
+          const pin = document.createElement('span');
+          pin.className = 'judge-pin';
+          if (isCompleted) {
+            if (p < hitsCount) {
+              pin.classList.add('hit');
+            } else if (p < hitsCount + blowsCount) {
+              pin.classList.add('blow');
+            }
+          }
+          pinsGrid.appendChild(pin);
+        }
+
+        const badge = document.createElement('div');
+        badge.className = 'judge-badge';
+        if (isCompleted) {
+          badge.innerHTML = `<span class="h-val">H:${hitsCount}</span> <span class="b-val">B:${blowsCount}</span>`;
+        } else {
+          badge.textContent = '-- / --';
+        }
+
+        judgeBox.appendChild(pinsGrid);
+        judgeBox.appendChild(badge);
+        col.appendChild(judgeBox);
+
+        columnsGridEl.appendChild(col);
+      }
+    }
+
+    function updateActionButtons() {
+      const hasInput = currentGuess.some(c => c !== null);
+      const isFull = currentGuess.every(c => c !== null);
+
+      undoBtn.disabled = isGameOver || !hasInput;
+      clearBtn.disabled = isGameOver || !hasInput;
+      executeBtn.disabled = isGameOver || !isFull;
+    }
+
+    function openResultModal(win) {
+      resultBox.classList.remove('win', 'lose');
+      resultBox.classList.add(win ? 'win' : 'lose');
+
+      if (win) {
+        resultTitle.textContent = 'SYSTEM BREACHED';
+        resultMessage.textContent = `ハッキング成功！ TURN ${String(history.length).padStart(2, '0')} でターゲット暗号を完全に解読しました。`;
+      } else {
+        resultTitle.textContent = 'SYSTEM LOCKDOWN';
+        resultMessage.textContent = '10ターン以内にコードを解読できませんでした。セキュリティプロトコルが封鎖されました。';
+      }
+
+      modalSecretBeads.innerHTML = '';
+      secretCode.forEach(colorId => {
+        const wrap = document.createElement('div');
+        wrap.className = 'secret-socket revealed';
+        wrap.appendChild(createBeadNode(colorId, 'md'));
+        modalSecretBeads.appendChild(wrap);
+      });
+
+      setTimeout(() => {
+        resultModal.classList.add('show');
+      }, 320);
+    }
+
+    // Event Bindings
+    undoBtn.addEventListener('click', undoLastBead);
+    clearBtn.addEventListener('click', clearCurrentGuess);
+    executeBtn.addEventListener('click', executeJudgment);
+
+    soundToggleBtn.addEventListener('click', () => {
+      sfx.enabled = !sfx.enabled;
+      soundToggleBtn.textContent = sfx.enabled ? '🔊 SFX: ON' : '🔇 SFX: OFF';
+      soundToggleBtn.classList.toggle('muted', !sfx.enabled);
+      if (sfx.enabled) sfx.place(1);
+    });
+
+    restartBtn.addEventListener('click', () => {
+      initGame();
+      showToast('新しいターゲット暗号を生成しました');
+    });
+
+    modalReplayBtn.addEventListener('click', () => {
+      initGame();
+    });
+
+    helpBtn.addEventListener('click', () => {
+      helpModal.classList.add('show');
+    });
+
+    closeHelpBtn.addEventListener('click', () => {
+      helpModal.classList.remove('show');
+    });
+
+    helpModal.addEventListener('click', (e) => {
+      if (e.target === helpModal) helpModal.classList.remove('show');
+    });
+
+    // Boot
+    initGame();
+  </script>
+
+</body></html>
