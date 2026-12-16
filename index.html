@@ -5,16 +5,28 @@
   <meta name="google-site-verification" content="KYu0MkEcKIK6VkjZEK-bmCtxCA_059QYzsZcXDZsT6Y" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>O.LAB（オーラボ）｜ブラウザで使える便利ツール・ミニゲーム集</title>
-  <meta name="description" content="O.LABは、ブラウザだけで動く自作の便利ツールやミニゲームを公開している個人ポートフォリオサイトです。「実現したら便利だけど、どうしてもってほどじゃないなぁ」を実現します。">
+  <meta name="description" content="O.LABは、ブラウザだけで動く自作の便利ツールやミニゲームを公開している個人ポートフォリオサイトです。「実現したら便利だけど、どうしてもってほどじゃないなぁ」を実現します。広告なし。">
+  <meta name="keywords" content="O.LAB,オーラボ,Webアプリ,便利ツール,ミニゲーム,席替え,ルーレット,班分け,わりざん,教育,学校">
+  <meta name="author" content="O.LAB">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://ono-works1997.github.io/onolab/">
   <link rel="icon" type="image/png" sizes="512x512" href="./image/favicon.png">
   <link rel="apple-touch-icon" sizes="180x180" href="./image/favicon.png">
+
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@type": "WebSite",
     "name": "O.LAB",
     "alternateName": ["オーラボ", "O.LAB Web Apps & Tools Portfolio"],
-    "url": "https://ono-works1997.github.io/onolab/"
+    "inLanguage": "ja",
+    "url": "https://ono-works1997.github.io/onolab/",
+    "description": "ブラウザだけで動く自作の便利ツールやミニゲームを公開しているサイト。",
+    "audience": {
+      "@type": "EducationalAudience",
+      "educationalRole": ["student", "teacher", "parent"],
+      "audienceType": "小学生・中学生・教員・保護者・一般"
+    }
   }
   </script>
 
@@ -32,122 +44,156 @@
 
   <!-- ヘッダー -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-10">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-      <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>
           </svg>
         </div>
-        <div>
-          <h1 class="text-xl font-black tracking-tight text-slate-900 leading-none">O.LAB</h1>
-          <p class="text-[11px] text-slate-500 font-medium mt-0.5">ブラウザ便利ツール・ミニゲーム集</p>
+        <div class="min-w-0">
+          <h1 class="text-xl font-black tracking-tight text-slate-900 leading-none truncate">O.LAB</h1>
+          <p class="text-[11px] text-slate-500 font-medium mt-0.5 truncate">ブラウザ便利ツール・ミニゲーム集</p>
         </div>
       </div>
 
-      <!-- カテゴリフィルター（必要に応じて増減可能） -->
-      <div id="filter-buttons" class="hidden sm:flex items-center gap-1.5 text-xs font-bold">
-        <button data-filter="all" class="filter-btn active px-3 py-1.5 rounded-lg bg-indigo-600 text-white transition">すべて</button>
-        <button data-filter="便利ツール" class="filter-btn px-3 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 transition">便利ツール</button>
-        <button data-filter="ゲーム・学び" class="filter-btn px-3 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 transition">ゲーム・遊び</button>
+      <div class="flex items-center gap-3 shrink-0">
+        <a
+          href="https://ono-education.github.io/"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold transition"
+        >
+          <span>📘</span>
+          <span>ono-edu（学習サイト）</span>
+        </a>
+
+        <!-- カテゴリフィルター -->
+        <div id="filter-buttons" class="hidden sm:flex items-center gap-1.5 text-xs font-bold">
+          <button data-filter="all" class="filter-btn active px-3 py-1.5 rounded-lg bg-indigo-600 text-white transition">すべて</button>
+          <button data-filter="便利ツール" class="filter-btn px-3 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 transition">便利ツール</button>
+          <button data-filter="ゲーム・学び" class="filter-btn px-3 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 transition">ゲーム・遊び</button>
+        </div>
       </div>
     </div>
   </header>
 
   <!-- メインコンテンツ -->
   <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10 flex-1">
-    <div class="mb-7">
+    <div class="mb-6">
       <h2 class="text-lg sm:text-xl font-bold text-slate-900">公開中のWebアプリ・ツール一覧</h2>
       <p class="text-sm text-slate-500 mt-1 leading-relaxed">
         ブラウザだけで動く自作の便利ツールやミニゲームを公開している個人ポートフォリオサイトです。<br>「実現したら便利だけど、どうしてもってほどじゃないなぁ」を実現します。
       </p>
     </div>
 
+    <!-- ono-edu 案内バナー -->
+    <div class="mb-8 rounded-2xl bg-gradient-to-r from-emerald-50 via-teal-50 to-sky-50 border border-emerald-200/90 p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="space-y-1">
+        <div class="inline-flex items-center gap-1.5 text-[11px] font-black text-emerald-800 bg-white/90 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+          <span>🎓</span>
+          <span>学習・教育向けページのご案内</span>
+        </div>
+        <h3 class="text-sm sm:text-base font-black text-slate-900">
+          学習アプリ・教材まとめは「ono-edu」へ！
+        </h3>
+        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+          わりざん練習などの学習向けWebアプリは、専用ポータルサイト <span class="font-bold text-slate-800">ono-edu</span> でも公開しています。
+        </p>
+      </div>
+      <a
+        href="https://ono-education.github.io/"
+        class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-xs transition shrink-0"
+      >
+        <span>ono-edu を開く</span>
+        <span>→</span>
+      </a>
+    </div>
+
     <!-- アプリカード一覧（JavaScriptで自動生成） -->
     <div id="app-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
   </main>
-<!-- 更新履歴・リリース報告 -->
-    <section id="updates" class="max-w-4xl w-full mx-auto mt-10 mb-6 px-4">
-      <div class="bg-white/90 backdrop-blur-xs rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-sm">
-        <div class="flex items-center justify-between gap-2 mb-4">
-          <h2 class="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2">
-            <span>📢</span>
-            <span>リリース・修正報告</span>
-          </h2>
-          <span class="text-[11px] font-bold text-slate-400">更新履歴</span>
-        </div>
 
-        <ul id="updates-list" class="space-y-2.5 text-xs sm:text-sm">
-          <!-- UPDATES_START -->
-          <li class="flex flex-wrap sm:flex-nowrap items-baseline gap-2 sm:gap-3 border-b border-slate-100 pb-2.5">
-            <span class="text-slate-400 font-mono text-xs shrink-0">2026-12-14</span>
-            <span class="px-2 py-0.5 rounded-full text-[11px] font-black bg-emerald-50 text-emerald-700 border-emerald-200 shrink-0">
-              リリース
-            </span>
-            <span class="text-slate-700">
-              ゲーム：ヒット&amp;ブローをリリースしました！
-            </span>
-          </li>
-<li class="flex flex-wrap sm:flex-nowrap items-baseline gap-2 sm:gap-3 border-b border-slate-100 pb-2.5">
-            <span class="text-slate-400 font-mono text-xs shrink-0">2026-12-10</span>
-            <span class="px-2 py-0.5 rounded-full text-[11px] font-black bg-indigo-50 text-indigo-700 border-indigo-200 shrink-0">
-              改善
-            </span>
-            <span class="text-slate-700">
-              ワリザンタウンの各表記をひらがなに変更しました
-            </span>
-          </li>
-<li class="flex flex-wrap sm:flex-nowrap items-baseline gap-2 sm:gap-3 border-b border-slate-100 pb-2.5">
-            <span class="text-slate-400 font-mono text-xs shrink-0">2026-12-09</span>
-            <span class="px-2 py-0.5 rounded-full text-[11px] font-black bg-indigo-50 text-indigo-700 border-indigo-200 shrink-0">
-              改善
-            </span>
-            <span class="text-slate-700">
-              席替え支援アプリで男女を列で指定できるようにしました！
-            </span>
-          </li>
-<li class="flex flex-wrap sm:flex-nowrap items-baseline gap-2 sm:gap-3 border-b border-slate-100 pb-2.5">
-            <span class="text-slate-400 font-mono text-xs shrink-0">2026-12-09</span>
-            <span class="px-2 py-0.5 rounded-full text-[11px] font-black bg-emerald-50 text-emerald-700 border-emerald-200 shrink-0">
-              リリース
-            </span>
-            <span class="text-slate-700">
-              ワリザンタウンをリリースしました！
-            </span>
-          </li>
-<li class="flex flex-wrap sm:flex-nowrap items-baseline gap-2 sm:gap-3 border-b border-slate-100 pb-2.5">
-            <span class="text-slate-400 font-mono text-xs shrink-0">2026-12-09</span>
-            <span class="px-2 py-0.5 rounded-full text-[11px] font-black bg-indigo-50 text-indigo-700 border border-indigo-200 shrink-0">
-              改善
-            </span>
-            <span class="text-slate-700">
-              ワリザンタウンのプレイ画面・リザルト画面に背景を追加し、ショップカードの透過表示を調整しました。
-            </span>
-          </li>
-          <!-- UPDATES_END -->
-        </ul>
+  <!-- 更新履歴・リリース報告 -->
+  <section id="updates" class="max-w-4xl w-full mx-auto mt-10 mb-6 px-4">
+    <div class="bg-white/90 backdrop-blur-xs rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-sm">
+      <div class="flex items-center justify-between gap-2 mb-4">
+        <h2 class="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2">
+          <span>📢</span>
+          <span>リリース・修正報告</span>
+        </h2>
+        <span class="text-[11px] font-bold text-slate-400">更新履歴</span>
       </div>
-    </section>
+
+      <ul id="updates-list" class="space-y-2.5 text-xs sm:text-sm">
+        <!-- UPDATES_START -->
+        <li class="flex flex-wrap sm:flex-nowrap items-baseline gap-2 sm:gap-3 border-b border-slate-100 pb-2.5">
+          <span class="text-slate-400 font-mono text-xs shrink-0">2026-12-14</span>
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-black bg-emerald-50 text-emerald-700 border-emerald-200 shrink-0">
+            リリース
+          </span>
+          <span class="text-slate-700">
+            ゲーム：ヒット&amp;ブローをリリースしました！
+          </span>
+        </li>
+        <li class="flex flex-wrap sm:flex-nowrap items-baseline gap-2 sm:gap-3 border-b border-slate-100 pb-2.5">
+          <span class="text-slate-400 font-mono text-xs shrink-0">2026-12-10</span>
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-black bg-indigo-50 text-indigo-700 border-indigo-200 shrink-0">
+            改善
+          </span>
+          <span class="text-slate-700">
+            ワリザンタウンの各表記をひらがなに変更しました
+          </span>
+        </li>
+        <li class="flex flex-wrap sm:flex-nowrap items-baseline gap-2 sm:gap-3 border-b border-slate-100 pb-2.5">
+          <span class="text-slate-400 font-mono text-xs shrink-0">2026-12-09</span>
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-black bg-indigo-50 text-indigo-700 border-indigo-200 shrink-0">
+            改善
+          </span>
+          <span class="text-slate-700">
+            席替え支援アプリで男女を列で指定できるようにしました！
+          </span>
+        </li>
+        <li class="flex flex-wrap sm:flex-nowrap items-baseline gap-2 sm:gap-3 border-b border-slate-100 pb-2.5">
+          <span class="text-slate-400 font-mono text-xs shrink-0">2026-12-09</span>
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-black bg-emerald-50 text-emerald-700 border-emerald-200 shrink-0">
+            リリース
+          </span>
+          <span class="text-slate-700">
+            ワリザンタウンをリリースしました！
+          </span>
+        </li>
+        <li class="flex flex-wrap sm:flex-nowrap items-baseline gap-2 sm:gap-3 border-b border-slate-100 pb-2.5">
+          <span class="text-slate-400 font-mono text-xs shrink-0">2026-12-09</span>
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-black bg-indigo-50 text-indigo-700 border border-indigo-200 shrink-0">
+            改善
+          </span>
+          <span class="text-slate-700">
+            ワリザンタウンのプレイ画面・リザルト画面に背景を追加し、ショップカードの透過表示を調整しました。
+          </span>
+        </li>
+        <!-- UPDATES_END -->
+      </ul>
+    </div>
+  </section>
+
   <!-- フッター -->
-  <!-- フッター部分 -->
-<footer class="mt-16 pt-10 pb-12 border-t border-slate-200 text-center text-slate-500">
-  <div class="max-w-xl mx-auto mb-8 p-6 rounded-2xl bg-white border border-slate-200 shadow-xs">
-    <p class="text-base font-black text-slate-800 mb-1">💡 「こんなアプリが欲しい！」募集中</p>
-    <p class="text-xs sm:text-sm text-slate-500 mb-4">
-      新しいツールのアイデアや、既存アプリの不具合報告はこちらからお送りください。
-    </p>
-    <a
-      href="https://forms.gle/uUSG9zN7qPR11dss5"
-      target="_blank"
-      rel="noopener noreferrer"
-      class="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-7 py-3.5 rounded-xl bg-indigo-600 text-white text-base font-bold shadow-sm hover:bg-indigo-700 transition"
-    >
-      <span class="text-lg">💬</span>
-      <span>アプリのリクエスト・不具合報告</span>
-    </a>
-  </div>
-  <p class="text-sm">© 2026 O.LAB（オーラボ）</p>
-</footer>
+  <footer class="mt-16 pt-10 pb-12 border-t border-slate-200 text-center text-slate-500">
+    <div class="max-w-xl mx-auto mb-8 p-6 rounded-2xl bg-white border border-slate-200 shadow-xs">
+      <p class="text-base font-black text-slate-800 mb-1">💡 「こんなアプリが欲しい！」募集中</p>
+      <p class="text-xs sm:text-sm text-slate-500 mb-4">
+        新しいツールのアイデアや、既存アプリの不具合報告はこちらからお送りください。
+      </p>
+      <a
+        href="https://forms.gle/uUSG9zN7qPR11dss5"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-7 py-3.5 rounded-xl bg-indigo-600 text-white text-base font-bold shadow-sm hover:bg-indigo-700 transition"
+      >
+        <span class="text-lg">💬</span>
+        <span>アプリのリクエスト・不具合報告</span>
+      </a>
+    </div>
+    <p class="text-sm">© 2026 O.LAB（オーラボ）</p>
+  </footer>
 
   <script>
     // ==========================================
@@ -291,3 +337,6 @@
   </script>
 </body>
 </html>
+```[cite: 5, 8]
+
+`ono-works` 側の各個別アプリ（`sekigae`、`roulette`、`minesweeper`、`Group_Maker`、`warizan`、`hit-blow`）も学校端末から開く場合、それぞれのページにも同様のメタ情報や `ono-edu` への案内を入れておくとより安心です[cite: 5, 8]。どのアプリから順に整えますか？
